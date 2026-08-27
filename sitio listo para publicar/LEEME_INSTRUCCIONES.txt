@@ -1,0 +1,24 @@
+======================================================================
+      PAQUETE LISTO PARA PUBLICAR EN IIS - FINANZAS PERSONALES
+======================================================================
+
+CARPETAS INCLUIDAS:
+
+1. \SITIO_WEB\
+   - Aplicación Web compilada en modo Release.
+   - Configuración en appsettings.json apuntando a: FinanzasProductiva
+   - Archivo web.config listo con AspNetCoreModuleV2.
+   - Permisos asignados para IIS_IUSRS e IUSR.
+
+2. \BASE_DE_DATOS\
+   - FinanzasProductiva.bak: Copia de seguridad oficial de la base productiva.
+   - Servidor: localhost\PROYECTO
+   - Base de Datos: FinanzasProductiva
+   - Usuario SQL: finanzas_user
+   - Clave SQL: Finanzas2026*!
+
+COMO ACTIVAR EN IIS:
+- Opcion 1: Ejecutar el archivo CONFIGURAR_IIS_AUTOMATICO.bat como Administrador.
+- Opcion 2: En IIS Manager (inetmgr), en el sitio 'PROYECTO', asignar la Ruta Física:
+  D:\antigravity\finanza\sitio listo para publicar\SITIO_WEB
+======================================================================

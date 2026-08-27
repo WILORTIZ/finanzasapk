@@ -1,0 +1,25 @@
+## .NET Core / ASP.NET Core
+bin/
+obj/
+publish/
+publish_temp/
+publish_ready/
+publish_staged/
+SITIO_WEB_IIS/
+"sitio listo para publicar"/
+*.bak
+*.user
+*.suo
+.vs/
+.vscode/
+
+## Large Installers & Executables (>100MB)
+*.exe
+*.msi
+*.docx
+*.pdf
+
+## Logs & Temp
+*.log
+scratch/
+.system_generated/

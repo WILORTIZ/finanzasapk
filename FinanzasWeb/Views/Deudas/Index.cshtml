@@ -1,0 +1,145 @@
+@model List<FinanzasWeb.Models.Deuda>
+@{
+    ViewData["Title"] = "Pasivos y Deudas";
+    var cuentas = ViewBag.Cuentas as List<FinanzasWeb.Models.Cuenta> ?? new();
+}
+
+<div class="row mb-4 align-items-center">
+    <div class="col-md-8">
+        <h3 class="fw-bold mb-1"><i class="bi bi-credit-card-2-back text-danger me-2"></i>Gestión de Pasivos y Deudas</h3>
+        <p class="text-muted mb-0">Control de préstamos tradicionales, cuotas, tarjetas de crédito y compromisos con terceros</p>
+    </div>
+    <div class="col-md-4 text-md-end mt-3 mt-md-0">
+        <button class="btn btn-gold" data-bs-toggle="modal" data-bs-target="#modalAbono">
+            <i class="bi bi-percent me-1"></i> Registrar Abono a Deuda
+        </button>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    @foreach (var d in Model)
+    {
+        <div class="col-xl-4 col-md-6">
+            <div class="glass-card p-4 h-100 position-relative">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <div>
+                        <h5 class="fw-bold mb-0 text-light">@d.Acreedor</h5>
+                        <span class="badge bg-danger bg-opacity-25 text-danger fs-8">@d.TipoDeuda</span>
+                    </div>
+                    @if (d.TipoDeuda == "TarjetaCredito")
+                    {
+                        <span class="badge bg-warning bg-opacity-25 text-warning fs-8">Corte: Día @d.DiaCorte</span>
+                    }
+                </div>
+
+                <div class="my-3">
+                    <span class="text-muted fs-8 uppercase d-block">Saldo Deuda Real</span>
+                    <span class="kpi-value kpi-value-red fs-2">$@d.SaldoPendiente.ToString("N2")</span>
+                    <span class="text-muted fs-7"> COP</span>
+                </div>
+
+                @if (d.TipoDeuda == "TarjetaCredito" && d.CupoTotal.HasValue)
+                {
+                    var porc = (double)(d.SaldoPendiente / d.CupoTotal.Value) * 100;
+                    <div class="mt-3">
+                        <div class="d-flex justify-content-between text-muted fs-8 mb-1">
+                            <span>Uso Cupo ($@d.SaldoPendiente.ToString("N0") / $@d.CupoTotal?.ToString("N0"))</span>
+                            <span class="fw-bold text-danger">@porc.ToString("N1")%</span>
+                        </div>
+                        <div class="progress" style="height: 8px; background: rgba(255,255,255,0.08);">
+                            <div class="progress-bar bg-danger" style="width: @Math.Min(100, porc)%"></div>
+                        </div>
+                    </div>
+                }
+
+                <div class="d-flex justify-content-between text-muted fs-8 mt-3 pt-3 border-top border-secondary border-opacity-25">
+                    <span>Cuota Est: <strong>$@d.CuotaMensualEstimada.ToString("N0")</strong></span>
+                    <span>Cuotas: <strong>@d.CuotasPagadas / @(d.TotalCuotas?.ToString() ?? "N/A")</strong></span>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<!-- MODAL ABONO A DEUDA CON DESGLOSE BIFURCADO -->
+<div class="modal fade" id="modalAbono" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content modal-content-dark">
+            <div class="modal-header modal-header-dark">
+                <h5 class="modal-header-title fw-bold text-warning mb-0"><i class="bi bi-calculator me-2"></i>Abono Bifurcado a Deuda</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form asp-action="Abonar" method="post">
+                @Html.AntiForgeryToken()
+                <div class="modal-body">
+                    <div class="p-3 rounded-3 mb-3" style="background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.2);">
+                        <small class="text-warning fw-semibold"><i class="bi bi-info-circle me-1"></i> Regla de Auditoría:</small>
+                        <small class="text-muted d-block">Separa estrictamente el **Abono a Capital** (reduce la deuda real) del **Pago de Intereses** (gasto financiero del periodo).</small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label text-secondary fw-semibold">Seleccionar Deuda</label>
+                        <select name="DeudaId" class="form-select form-select-dark" required>
+                            @foreach (var d in Model.Where(m => m.SaldoPendiente > 0))
+                            {
+                                <option value="@d.Id">@d.Acreedor (Saldo: $@d.SaldoPendiente.ToString("N2"))</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label text-secondary fw-semibold">Cuenta de Origen del Dinero</label>
+                        <select name="CuentaOrigenId" class="form-select form-select-dark" required>
+                            @foreach (var c in cuentas)
+                            {
+                                <option value="@c.Id">@c.Nombre (Disponible: $@c.SaldoActual.ToString("N2"))</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label text-secondary fw-semibold">Abono a Capital (Reducción)</label>
+                            <input type="number" step="0.01" name="AbonoCapital" id="inputCapital" class="form-control form-control-dark font-monospace text-success fw-bold" placeholder="0.00" required />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-secondary fw-semibold">Pago de Intereses (Gasto)</label>
+                            <input type="number" step="0.01" name="PagoInteres" id="inputInteres" class="form-control form-control-dark font-monospace text-danger fw-bold" placeholder="0.00" required />
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label text-secondary fw-semibold">Valor Total Saliente de Cuenta (COP)</label>
+                        <input type="number" step="0.01" name="ValorTotal" id="inputTotal" class="form-control form-control-dark font-monospace fs-5 text-warning fw-bold" placeholder="0.00" readonly />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label text-secondary fw-semibold">Observación</label>
+                        <input type="text" name="Observacion" class="form-control form-control-dark" value="Pago de cuota mensual / Abono extraordinario" />
+                    </div>
+                </div>
+                <div class="modal-footer modal-footer-dark">
+                    <button type="button" class="btn btn-outline-custom" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-gold"><i class="bi bi-check-circle-fill me-1"></i> Registrar Abono</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const inputCap = document.getElementById('inputCapital');
+        const inputInt = document.getElementById('inputInteres');
+        const inputTot = document.getElementById('inputTotal');
+
+        function recalcTotal() {
+            const cap = parseFloat(inputCap.value) || 0;
+            const int = parseFloat(inputInt.value) || 0;
+            inputTot.value = (cap + int).toFixed(2);
+        }
+
+        inputCap.addEventListener('input', recalcTotal);
+        inputInt.addEventListener('input', recalcTotal);
+    </script>
+}

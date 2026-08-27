@@ -1,0 +1,295 @@
+@model FinanzasWeb.Models.ViewModels.DashboardVM
+@{
+    ViewData["Title"] = "Panel de Control Financiero";
+}
+
+<div class="row mb-4 align-items-center">
+    <div class="col-md-8">
+        <h2 class="fw-bold mb-1 d-flex align-items-center gap-2">
+            <span class="text-warning">PANEL DE CONTROL FINANCIERO</span>
+            <span class="badge badge-folio">RF-AUDITORIA-2026</span>
+        </h2>
+        <p class="text-muted mb-0">Willian S.A.S. — Trazabilidad matemática de activos, pasivos y patrimonio al centavo</p>
+    </div>
+    <div class="col-md-4 text-md-end mt-3 mt-md-0">
+        <a asp-controller="Movimientos" asp-action="Crear" class="btn btn-gold shadow-sm">
+            <i class="bi bi-plus-circle-fill me-1"></i> Registrar Movimiento
+        </a>
+    </div>
+</div>
+
+<!-- 4 KPI CARDS (Respuestas a las 3 Preguntas Clave del Auditor) -->
+<div class="row g-3 mb-4">
+    <!-- 1. ¿CUÁNTO DINERO DISPONIBLE TENGO? -->
+    <div class="col-xl-3 col-md-6">
+        <div class="glass-card p-3 h-100 position-relative overflow-hidden">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <span class="kpi-title"><i class="bi bi-wallet2 text-success me-1"></i> 1. ¿Cuánto Dinero Disponible Tengo?</span>
+                <span class="badge bg-success bg-opacity-25 text-success">Disponible Real</span>
+            </div>
+            <div class="kpi-value kpi-value-green">$@Model.LiquidezDisponibleHoy.ToString("N2") <small class="fs-6 text-muted">COP</small></div>
+            <div class="d-flex justify-content-between mt-3 text-muted fs-7 border-top border-secondary border-opacity-25 pt-2">
+                <span>En Cuentas: <strong>$@Model.LiquidezDisponibleHoy.ToString("N2")</strong></span>
+                <span title="Dinero prestado que aún no se ha cobrado">Cartera (Prestado): <strong class="text-info">$@Model.CarteraExigible.ToString("N2")</strong></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. ¿CUÁNTO DEBO? -->
+    <div class="col-xl-3 col-md-6">
+        <div class="glass-card p-3 h-100 position-relative overflow-hidden">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <span class="kpi-title"><i class="bi bi-credit-card-2-back text-danger me-1"></i> 2. ¿Cuánto Debo?</span>
+                <span class="badge bg-danger bg-opacity-25 text-danger">Pasivos Totales</span>
+            </div>
+            <div class="kpi-value kpi-value-red">$@Model.CuantoDebo.ToString("N2") <small class="fs-6 text-muted">COP</small></div>
+            <div class="d-flex justify-content-between mt-3 text-muted fs-7 border-top border-secondary border-opacity-25 pt-2">
+                <span>Tradicional: <strong>$@Model.DeudaTradicional.ToString("N0")</strong></span>
+                <span>Tarjeta Nu: <strong>$@Model.DeudaTarjetaCredito.ToString("N0")</strong></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. ¿CUÁNTO ESTÁ GASTADO? -->
+    <div class="col-xl-3 col-md-6">
+        <div class="glass-card p-3 h-100 position-relative overflow-hidden">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <span class="kpi-title"><i class="bi bi-pie-chart text-info me-1"></i> 3. Gastado / Egresos</span>
+                <span class="badge bg-info bg-opacity-25 text-info">Periodo Actual</span>
+            </div>
+            <div class="kpi-value text-info">$@Model.GastosEjecutadosPeriodo.ToString("N2") <small class="fs-6 text-muted">COP</small></div>
+            <div class="d-flex justify-content-between mt-3 text-muted fs-7 border-top border-secondary border-opacity-25 pt-2">
+                <span>Ingresos Mes: <strong>$@Model.IngresosTotalesPeriodo.ToString("N0")</strong></span>
+                <span>Carga Fin: <strong>@Model.PorcentajeCargaFinanciera.ToString("N1")%</strong></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. PATRIMONIO NETO -->
+    <div class="col-xl-3 col-md-6">
+        <div class="glass-card p-3 h-100 position-relative overflow-hidden" style="border-left: 4px solid @(Model.PatrimonioNeto >= 0 ? "#10B981" : "#EF4444")">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <span class="kpi-title"><i class="bi bi-graph-up-arrow text-warning me-1"></i> Patrimonio Neto</span>
+                <span class="badge @(Model.PatrimonioNeto >= 0 ? "bg-success" : "bg-danger")">Activos - Pasivos</span>
+            </div>
+            <div class="kpi-value @(Model.PatrimonioNeto >= 0 ? "kpi-value-green" : "kpi-value-red")">
+                $@Model.PatrimonioNeto.ToString("N2") <small class="fs-6 text-muted">COP</small>
+            </div>
+            <div class="mt-3 text-muted fs-7 border-top border-secondary border-opacity-25 pt-2">
+                <span>Meta Corporativa: <strong>Llevar número rojo a verde</strong></span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- SECCIÓN METAS Y GRÁFICOS -->
+<div class="row g-3 mb-4">
+    <!-- Progreso Metas -->
+    <div class="col-lg-6">
+        <div class="glass-card p-4 h-100">
+            <h5 class="fw-bold mb-3"><i class="bi bi-flag-fill text-warning me-2"></i>Tablero de Metas Estratégicas</h5>
+            
+            <!-- Meta 1: Liquidez 1M -->
+            <div class="mb-4">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="fw-semibold fs-7">Meta 1: Liquidez en Cuentas ($1.000.000 COP)</span>
+                    <span class="text-warning fw-bold fs-7">@Model.PorcentajeLiquidez.ToString("N1")%</span>
+                </div>
+                <div class="progress" style="height: 10px; background: rgba(255,255,255,0.08);">
+                    <div class="progress-bar bg-warning" role="progressbar" style="width: @Math.Min(100, Model.PorcentajeLiquidez)%"></div>
+                </div>
+                <small class="text-muted fs-8">Disponible real: $@Model.LiquidezDisponibleHoy.ToString("N2") / $1.000.000,00</small>
+            </div>
+
+            <!-- Meta 2: Fondo de Emergencia 2.5M -->
+            <div class="mb-4">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="fw-semibold fs-7">Meta 2: Fondo de Emergencia ($2.500.000 COP)</span>
+                    <span class="text-success fw-bold fs-7">@Model.PorcentajeFondoEmergencia.ToString("N1")%</span>
+                </div>
+                <div class="progress" style="height: 10px; background: rgba(255,255,255,0.08);">
+                    <div class="progress-bar bg-success" role="progressbar" style="width: @Math.Min(100, Model.PorcentajeFondoEmergencia)%"></div>
+                </div>
+                <small class="text-muted fs-8">Fondo acumulado: $@Model.SaldoFondoEmergencia.ToString("N2") / $2.500.000,00</small>
+            </div>
+
+            <!-- Alerta Tarjeta Nu -->
+            <div class="p-3 rounded-3" style="background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.25);">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="fw-bold text-danger fs-7"><i class="bi bi-exclamation-triangle-fill me-1"></i> Alerta Tarjeta de Crédito Nu</div>
+                        <div class="text-muted fs-8">Uso del cupo autorizado ($400.000 COP)</div>
+                    </div>
+                    <div class="text-end">
+                        <span class="badge bg-danger fs-7">@Model.PorcentajeUsoTarjetaNu.ToString("N1")% en uso</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Gráfico Comparativo -->
+    <div class="col-lg-6">
+        <div class="glass-card p-4 h-100">
+            <h5 class="fw-bold mb-3"><i class="bi bi-bar-chart-line-fill text-info me-2"></i>Estructura Financiera (Activos vs Pasivos)</h5>
+            <div style="height: 220px;">
+                <canvas id="chartPatrimonio"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- CUENTAS Y DEUDAS RESUMEN -->
+<div class="row g-3 mb-4">
+    <!-- Cuentas de Liquidez -->
+    <div class="col-lg-6">
+        <div class="glass-card p-3">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold mb-0 text-success"><i class="bi bi-wallet-fill me-2"></i>Saldos en Cuentas y Caja</h6>
+                <a asp-controller="Cuentas" asp-action="Index" class="btn btn-sm btn-outline-custom">Ver Todas</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-custom">
+                    <thead>
+                        <tr>
+                            <th>Cuenta</th>
+                            <th>Tipo</th>
+                            <th class="text-end">Saldo Actual</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var c in Model.Cuentas)
+                        {
+                            <tr>
+                                <td>
+                                    <i class="bi @c.Icono me-2" style="color: @c.ColorHex"></i>
+                                    <span class="fw-medium">@c.Nombre</span>
+                                </td>
+                                <td><span class="badge bg-secondary bg-opacity-25 text-light fs-8">@c.TipoCuenta</span></td>
+                                <td class="text-end fw-bold @(c.SaldoActual < 0 ? "text-danger" : "text-success")">$@c.SaldoActual.ToString("N2")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Deudas Resumen -->
+    <div class="col-lg-6">
+        <div class="glass-card p-3">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold mb-0 text-danger"><i class="bi bi-credit-card-fill me-2"></i>Pasivos y Obligaciones</h6>
+                <a asp-controller="Deudas" asp-action="Index" class="btn btn-sm btn-outline-custom">Ver Todas</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-custom">
+                    <thead>
+                        <tr>
+                            <th>Acreedor</th>
+                            <th>Tipo</th>
+                            <th class="text-end">Saldo Pendiente</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var d in Model.Deudas.Take(5))
+                        {
+                            <tr>
+                                <td><span class="fw-medium">@d.Acreedor</span></td>
+                                <td><span class="badge bg-danger bg-opacity-25 text-danger fs-8">@d.TipoDeuda</span></td>
+                                <td class="text-end fw-bold text-danger">$@d.SaldoPendiente.ToString("N2")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ÚLTIMOS MOVIMIENTOS -->
+<div class="glass-card p-3 mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold mb-0"><i class="bi bi-journal-check text-warning me-2"></i>Últimos Folios Registrados (Libro Diario)</h6>
+        <a asp-controller="Movimientos" asp-action="Index" class="btn btn-sm btn-outline-custom">Ver Historial Completo</a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-custom">
+            <thead>
+                <tr>
+                    <th>Folio</th>
+                    <th>Fecha</th>
+                    <th>Concepto</th>
+                    <th>Categoría</th>
+                    <th>Tipo</th>
+                    <th class="text-end">Valor</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var m in Model.UltimosMovimientos)
+                {
+                    <tr>
+                        <td><span class="badge-folio">@m.Folio</span></td>
+                        <td><small class="text-muted">@m.Fecha.ToString("dd/MM/yyyy HH:mm")</small></td>
+                        <td class="fw-medium">@m.Concepto</td>
+                        <td><span class="badge bg-dark border border-secondary text-light fs-8">@(m.Categoria?.Nombre ?? "N/A")</span></td>
+                        <td>
+                            @if (m.TipoMovimiento == "Ingreso") { <span class="badge badge-tipo badge-ingreso">Ingreso</span> }
+                            else if (m.TipoMovimiento == "Gasto") { <span class="badge badge-tipo badge-gasto">Gasto</span> }
+                            else if (m.TipoMovimiento == "TransferenciaInterna") { <span class="badge badge-tipo badge-transferencia">Transferencia</span> }
+                            else { <span class="badge badge-tipo badge-deuda">@m.TipoMovimiento</span> }
+                        </td>
+                        <td class="text-end fw-bold @(m.TipoMovimiento == "Ingreso" ? "text-success" : m.TipoMovimiento == "Gasto" ? "text-danger" : "text-warning")">
+                            $@m.Valor.ToString("N2")
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const ctx = document.getElementById('chartPatrimonio').getContext('2d');
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: ['Liquidez disponible', 'Cartera a favor', 'Pasivos Totales'],
+                datasets: [{
+                    label: 'Monto en COP',
+                    data: [@Model.LiquidezDisponibleHoy, @Model.CarteraExigible, @Model.CuantoDebo],
+                    backgroundColor: [
+                        'rgba(16, 185, 129, 0.7)',
+                        'rgba(59, 130, 246, 0.7)',
+                        'rgba(239, 68, 68, 0.7)'
+                    ],
+                    borderColor: [
+                        '#10B981',
+                        '#3B82F6',
+                        '#EF4444'
+                    ],
+                    borderWidth: 1.5,
+                    borderRadius: 8
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false }
+                },
+                scales: {
+                    y: {
+                        ticks: { color: '#9CA3AF' },
+                        grid: { color: 'rgba(255, 255, 255, 0.05)' }
+                    },
+                    x: {
+                        ticks: { color: '#F9FAFB' },
+                        grid: { display: false }
+                    }
+                }
+            }
+        });
+    </script>
+}

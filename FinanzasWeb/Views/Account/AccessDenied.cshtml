@@ -1,0 +1,26 @@
+@{
+    ViewData["Title"] = "Acceso Denegado";
+    Layout = "_Layout";
+}
+
+<div class="row justify-content-center py-5">
+    <div class="col-12 col-md-6 text-center">
+        <div class="glass-card border-danger p-5">
+            <div class="bg-danger text-white rounded-circle p-3 d-inline-flex mb-3">
+                <i class="bi bi-shield-x fs-1"></i>
+            </div>
+            <h2 class="text-danger fw-bold">Acceso Denegado</h2>
+            <p class="text-secondary fs-5 mt-3">
+                No tienes los permisos requeridos para acceder a este recurso del sistema de auditoría.
+            </p>
+            <div class="mt-4">
+                <a asp-controller="Dashboard" asp-action="Index" class="btn btn-gold me-2">
+                    <i class="bi bi-house-fill me-1"></i> Ir al Dashboard
+                </a>
+                <a asp-controller="Account" asp-action="Login" class="btn btn-outline-custom">
+                    <i class="bi bi-box-arrow-in-right me-1"></i> Iniciar Sesión con otra cuenta
+                </a>
+            </div>
+        </div>
+    </div>
+</div>

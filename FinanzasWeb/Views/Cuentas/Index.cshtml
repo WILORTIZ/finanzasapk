@@ -1,0 +1,112 @@
+@model List<FinanzasWeb.Models.Cuenta>
+@{
+    ViewData["Title"] = "Liquidez y Cuentas";
+}
+
+<div class="row mb-4 align-items-center">
+    <div class="col-md-8">
+        <h3 class="fw-bold mb-1"><i class="bi bi-wallet2 text-success me-2"></i>Gestión de Liquidez y Cuentas</h3>
+        <p class="text-muted mb-0">Disponibilidad en efectivo físico, billeteras digitales y cuentas de ahorro remuneradas</p>
+    </div>
+    <div class="col-md-4 text-md-end mt-3 mt-md-0">
+        <button class="btn btn-gold" data-bs-toggle="modal" data-bs-target="#modalTransferencia">
+            <i class="bi bi-arrow-left-right me-1"></i> Transferencia Interna
+        </button>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    @foreach (var c in Model)
+    {
+        <div class="col-xl-4 col-md-6">
+            <div class="glass-card p-4 h-100 position-relative">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="rounded-circle p-2 d-flex align-items-center justify-content-center" style="background: rgba(255,255,255,0.05); width: 44px; height: 44px; color: @c.ColorHex">
+                            <i class="bi @c.Icono fs-4"></i>
+                        </div>
+                        <div>
+                            <h5 class="fw-bold mb-0">@c.Nombre</h5>
+                            <span class="badge bg-secondary bg-opacity-25 text-light fs-8">@c.TipoCuenta</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="my-3">
+                    <span class="text-muted fs-8 uppercase d-block">Saldo Disponible</span>
+                    <span class="kpi-value @(c.SaldoActual < 0 ? "kpi-value-red text-danger" : "kpi-value-green text-success") fs-2">$@c.SaldoActual.ToString("N2")</span>
+                    <span class="text-muted fs-7"> COP</span>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2 mt-3 pt-3 border-top border-secondary border-opacity-25 fs-8 text-muted">
+                    @if (c.SaldoActual < 0)
+                    {
+                        <span class="badge bg-danger bg-opacity-25 text-danger border border-danger">
+                            <i class="bi bi-exclamation-triangle-fill me-1"></i> Sobregiro / Saldo Negativo
+                        </span>
+                    }
+                    @if (c.TasaRendimientoAnual.HasValue && c.TasaRendimientoAnual > 0)
+                    {
+                        <span class="badge bg-pink bg-opacity-25 text-pink border border-pink"><i class="bi bi-graph-up me-1"></i> Rendimiento @c.TasaRendimientoAnual% E.A.</span>
+                    }
+                    @if (c.EsExentaGMF)
+                    {
+                        <span class="badge bg-info bg-opacity-25 text-info border border-info"><i class="bi bi-shield-check me-1"></i> Exenta 4x1000 GMF</span>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<!-- MODAL TRANSFERENCIA INTERNA -->
+<div class="modal fade" id="modalTransferencia" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content modal-content-dark">
+            <div class="modal-header modal-header-dark">
+                <h5 class="modal-header-title fw-bold text-warning mb-0"><i class="bi bi-arrow-left-right me-2"></i>Transferencia Interna de Fondos</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form asp-action="Transferir" method="post">
+                @Html.AntiForgeryToken()
+                <div class="modal-body">
+                    <p class="text-muted fs-7 mb-3">Mover fondos de un bolsillo a otro no altera tu patrimonio neto, solo reubica la liquidez.</p>
+
+                    <div class="mb-3">
+                        <label class="form-label text-secondary fw-semibold">Cuenta Origen (De donde sale)</label>
+                        <select name="CuentaOrigenId" class="form-select form-select-dark" required>
+                            @foreach (var c in Model.Where(m => m.SaldoActual > 0))
+                            {
+                                <option value="@c.Id">@c.Nombre (Disponible: $@c.SaldoActual.ToString("N2"))</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label text-secondary fw-semibold">Cuenta Destino (A donde entra)</label>
+                        <select name="CuentaDestinoId" class="form-select form-select-dark" required>
+                            @foreach (var c in Model)
+                            {
+                                <option value="@c.Id">@c.Nombre (Saldo actual: $@c.SaldoActual.ToString("N2"))</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label text-secondary fw-semibold">Monto a Transferir (COP)</label>
+                        <input type="number" step="0.01" name="Valor" class="form-control form-control-dark font-monospace fw-bold fs-5 text-warning" placeholder="0.00" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label text-secondary fw-semibold">Observación / Motivo</label>
+                        <input type="text" name="Observacion" class="form-control form-control-dark" value="Reubicación estratégica de liquidez" />
+                    </div>
+                </div>
+                <div class="modal-footer modal-footer-dark">
+                    <button type="button" class="btn btn-outline-custom" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-gold"><i class="bi bi-check-circle-fill me-1"></i> Ejecutar Transferencia</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

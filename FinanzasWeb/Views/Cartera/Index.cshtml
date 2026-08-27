@@ -1,0 +1,1013 @@
+@model List<FinanzasWeb.Models.CuentaPorCobrar>
+@{
+    ViewData["Title"] = "Cartera y Préstamos Otorgados";
+    var cuentas = ViewBag.Cuentas as List<FinanzasWeb.Models.Cuenta> ?? new List<FinanzasWeb.Models.Cuenta>();
+
+    decimal totalPorCobrar = Model.Where(c => c.Estado == "Activa").Sum(c => c.SaldoPendiente);
+    decimal totalPrestadoHistorico = Model.Sum(c => c.MontoTotalPrestado > 0 ? c.MontoTotalPrestado : c.SaldoPendiente);
+    decimal totalAbonadoHistorico = Model.Sum(c => c.MontoTotalAbonado);
+    decimal porcentajeRecuperacion = totalPrestadoHistorico > 0 ? (totalAbonadoHistorico / totalPrestadoHistorico) * 100 : 0;
+    int totalDeudoresActivos = Model.Count(c => c.Estado == "Activa");
+}
+
+<div class="container-fluid py-3">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+        <div>
+            <h2 class="fw-bold text-light mb-1">
+                <i class="bi bi-person-lines-fill text-info me-2"></i> Cartera & Préstamos Otorgados
+            </h2>
+            <p class="text-muted mb-0 fs-7">
+                Gestión de personas que te deben dinero, desembolsos, planes de cuotas, fechas de vencimiento y abonos recibidos.
+            </p>
+        </div>
+        <div class="d-flex gap-2">
+            <button type="button" class="btn btn-info fw-bold shadow-sm d-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#modalPrestarGeneral">
+                <i class="bi bi-plus-circle-fill"></i> Prestar Dinero
+            </button>
+        </div>
+    </div>
+
+    <!-- Alert Messages -->
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show glass-card border-success" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i> @TempData["SuccessMessage"]
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show glass-card border-danger" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i> @TempData["ErrorMessage"]
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <!-- 4 KPI Cards -->
+    <div class="row g-3 mb-4">
+        <!-- 1. Total por Cobrar Activo -->
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="dashboard-kpi-card glass-card p-3 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="text-muted fs-8 text-uppercase fw-semibold">Saldo Activo por Cobrar</span>
+                    <div class="kpi-icon-wrapper bg-info bg-opacity-25 text-info">
+                        <i class="bi bi-hourglass-split"></i>
+                    </div>
+                </div>
+                <h3 class="fw-bold text-info mb-1">$@totalPorCobrar.ToString("N2")</h3>
+                <span class="fs-8 text-muted">Exigible a la fecha</span>
+            </div>
+        </div>
+
+        <!-- 2. Total Prestado Histórico -->
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="dashboard-kpi-card glass-card p-3 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="text-muted fs-8 text-uppercase fw-semibold">Total Prestado Histórico</span>
+                    <div class="kpi-icon-wrapper bg-primary bg-opacity-25 text-primary">
+                        <i class="bi bi-arrow-up-right-circle"></i>
+                    </div>
+                </div>
+                <h3 class="fw-bold text-light mb-1">$@totalPrestadoHistorico.ToString("N2")</h3>
+                <span class="fs-8 text-muted">Capital total prestado</span>
+            </div>
+        </div>
+
+        <!-- 3. Total Recuperado / Abonado -->
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="dashboard-kpi-card glass-card p-3 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="text-muted fs-8 text-uppercase fw-semibold">Total Recuperado</span>
+                    <div class="kpi-icon-wrapper bg-success bg-opacity-25 text-success">
+                        <i class="bi bi-check2-circle"></i>
+                    </div>
+                </div>
+                <h3 class="fw-bold text-success mb-1">$@totalAbonadoHistorico.ToString("N2")</h3>
+                <span class="fs-8 text-muted">Recuperación: <strong>@porcentajeRecuperacion.ToString("N1")%</strong></span>
+            </div>
+        </div>
+
+        <!-- 4. Deudores Activos -->
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="dashboard-kpi-card glass-card p-3 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="text-muted fs-8 text-uppercase fw-semibold">Deudores Activos</span>
+                    <div class="kpi-icon-wrapper bg-warning bg-opacity-25 text-warning">
+                        <i class="bi bi-people"></i>
+                    </div>
+                </div>
+                <h3 class="fw-bold text-warning mb-1">@totalDeudoresActivos <span class="fs-6 text-muted fw-normal">/ @Model.Count</span></h3>
+                <span class="fs-8 text-muted">Personas con saldo pendiente</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Barra de Búsqueda y Filtro -->
+    <div class="glass-card p-3 mb-3">
+        <div class="row g-2 align-items-center">
+            <div class="col-md-6">
+                <div class="input-group">
+                    <span class="input-group-text bg-dark border-secondary text-muted"><i class="bi bi-search"></i></span>
+                    <input type="text" id="filtroDeudores" class="form-control form-control-dark" placeholder="Buscar por nombre, concepto o teléfono...">
+                </div>
+            </div>
+            <div class="col-md-6 text-md-end text-muted fs-8">
+                <i class="bi bi-cursor-fill text-info me-1"></i> Tip: <strong>Haz clic en cualquier fila o tarjeta para abrir su historial completo</strong> con fechas, motivos y cuotas.
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabla Principal de Deudores -->
+    <div class="glass-card p-0 overflow-hidden shadow">
+        <div class="table-responsive">
+            <table class="table table-custom align-middle mb-0" id="tablaCartera">
+                <thead>
+                    <tr>
+                        <th>Deudor / Contacto</th>
+                        <th>Concepto / Motivo</th>
+                        <th>Plan de Cuotas & Vencimiento</th>
+                        <th>Capital / Recuperado</th>
+                        <th class="text-end">Saldo Pendiente</th>
+                        <th class="text-center">Estado</th>
+                        <th class="text-end">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="tbodyCartera">
+                    @if (!Model.Any())
+                    {
+                        <tr>
+                            <td colspan="7" class="text-center py-5 text-muted">
+                                <i class="bi bi-emoji-smile fs-1 d-block mb-2 text-secondary"></i>
+                                No hay préstamos registrados en este momento. Haz clic en <strong>Prestar Dinero</strong> para comenzar.
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var c in Model)
+                        {
+                            var prestadoItem = c.MontoTotalPrestado > 0 ? c.MontoTotalPrestado : c.SaldoPendiente;
+                            var abonadoItem = c.MontoTotalAbonado;
+                            var porcItem = prestadoItem > 0 ? (abonadoItem / prestadoItem) * 100 : (c.SaldoPendiente == 0 ? 100 : 0);
+                            
+                            // Cálculo de Cuotas
+                            int totalCuotas = c.TotalCuotas ?? 1;
+                            int cuotasPagadas = c.CuotasPagadas ?? 0;
+                            decimal valorCuota = totalCuotas > 0 ? prestadoItem / totalCuotas : prestadoItem;
+
+                            // Cálculo de Vencimiento
+                            int? diasVence = c.FechaVencimiento.HasValue ? (int?)(c.FechaVencimiento.Value.Date - DateTime.Today).Days : null;
+
+                            <tr class="fila-deudor @(c.Estado != "Activa" ? "opacity-75" : "")" 
+                                style="cursor: pointer;" 
+                                onclick="verHistorial(@c.Id, '@c.Deudor')" 
+                                title="Haz clic para ver el historial detallado de @c.Deudor">
+                                
+                                <!-- 1. Deudor / Contacto -->
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <div class="avatar-initial rounded-circle bg-dark border border-info d-flex align-items-center justify-content-center text-info fw-bold" style="width: 38px; height: 38px; font-size: 0.95rem;">
+                                            @c.Deudor.Substring(0, Math.Min(2, c.Deudor.Length)).ToUpper()
+                                        </div>
+                                        <div>
+                                            <span class="fw-bold text-light fs-6 deudor-nombre">@c.Deudor</span>
+                                            @if (!string.IsNullOrEmpty(c.TelefonoContacto))
+                                            {
+                                                <div class="text-muted fs-8"><i class="bi bi-telephone text-secondary me-1"></i>@c.TelefonoContacto</div>
+                                            }
+                                        </div>
+                                    </div>
+                                </td>
+
+                                <!-- 2. Concepto / Motivo -->
+                                <td>
+                                    <div class="text-light deudor-concepto fw-medium">@c.Concepto</div>
+                                    @if (!string.IsNullOrEmpty(c.Observacion))
+                                    {
+                                        <small class="text-muted fs-8 d-block"><i class="bi bi-chat-left-text me-1 text-warning"></i>@c.Observacion</small>
+                                    }
+                                    <div class="text-muted fs-8 mt-1">
+                                        Reg: @c.FechaRegistro.ToString("dd/MM/yyyy")
+                                        @if (c.FechaUltimoMovimiento.HasValue)
+                                        {
+                                            <span> &bull; Últ. Mov: @c.FechaUltimoMovimiento.Value.ToString("dd/MM/yyyy")</span>
+                                        }
+                                    </div>
+                                </td>
+
+                                <!-- 3. Plan de Cuotas & Vencimiento -->
+                                <td>
+                                    @if (c.TotalCuotas.HasValue && c.TotalCuotas.Value > 0)
+                                    {
+                                        <div class="d-flex align-items-center gap-2 mb-1">
+                                            <span class="badge bg-secondary bg-opacity-50 text-light border border-secondary fs-8">
+                                                <i class="bi bi-calendar-range me-1"></i>Cuota @cuotasPagadas de @totalCuotas (@(c.FrecuenciaPago ?? "Mensual"))
+                                            </span>
+                                            <small class="text-muted fs-8">~$@valorCuota.ToString("N0") c/u</small>
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <div class="text-muted fs-8 mb-1">Pago único / Sin cuotas</div>
+                                    }
+
+                                    <!-- Semáforo de Vencimiento -->
+                                    @if (c.FechaVencimiento.HasValue && c.SaldoPendiente > 0)
+                                    {
+                                        if (diasVence < 0)
+                                        {
+                                            <span class="badge bg-danger bg-opacity-25 text-danger border border-danger fs-8">
+                                                <i class="bi bi-exclamation-triangle-fill me-1"></i> Vencida hace @Math.Abs(diasVence.Value) días (@c.FechaVencimiento.Value.ToString("dd/MM/yyyy"))
+                                            </span>
+                                        }
+                                        else if (diasVence == 0)
+                                        {
+                                            <span class="badge bg-warning bg-opacity-25 text-warning border border-warning fs-8">
+                                                <i class="bi bi-clock-fill me-1"></i> Vence HOY (@c.FechaVencimiento.Value.ToString("dd/MM/yyyy"))
+                                            </span>
+                                        }
+                                        else if (diasVence <= 5)
+                                        {
+                                            <span class="badge bg-warning bg-opacity-25 text-warning border border-warning fs-8">
+                                                <i class="bi bi-hourglass-split me-1"></i> Vence en @diasVence días (@c.FechaVencimiento.Value.ToString("dd/MM/yyyy"))
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-dark text-light border border-secondary fs-8">
+                                                <i class="bi bi-calendar-check me-1 text-info"></i> Próx. Cobro: @c.FechaVencimiento.Value.ToString("dd/MM/yyyy")
+                                            </span>
+                                        }
+                                    }
+                                    else if (c.SaldoPendiente == 0)
+                                    {
+                                        <span class="badge bg-success bg-opacity-25 text-success border border-success fs-8">
+                                            <i class="bi bi-check2-circle me-1"></i> Cuotas Completadas
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted fs-8">Sin fecha límite asignada</span>
+                                    }
+                                </td>
+
+                                <!-- 4. Capital / Recuperado -->
+                                <td style="min-width: 170px;">
+                                    <div class="d-flex justify-content-between text-muted fs-8 mb-1">
+                                        <span>Prestado: <strong class="text-light">$@prestadoItem.ToString("N0")</strong></span>
+                                        <span>Abonado: <strong class="text-success">$@abonadoItem.ToString("N0")</strong></span>
+                                    </div>
+                                    <div class="progress" style="height: 6px; background: rgba(255,255,255,0.08);">
+                                        <div class="progress-bar @(porcItem >= 100 ? "bg-success" : "bg-info")" role="progressbar" style="width: @Math.Min(100, Math.Max(0, porcItem))%"></div>
+                                    </div>
+                                </td>
+
+                                <!-- 5. Saldo Pendiente -->
+                                <td class="text-end">
+                                    <span class="fw-bold fs-5 @(c.SaldoPendiente > 0 ? "text-info" : "text-success")">
+                                        $@c.SaldoPendiente.ToString("N2")
+                                    </span>
+                                    <div class="text-muted fs-8">COP</div>
+                                </td>
+
+                                <!-- 6. Estado -->
+                                <td class="text-center">
+                                    @if (c.Estado == "Activa")
+                                    {
+                                        <span class="badge bg-info bg-opacity-25 text-info border border-info border-opacity-50 px-2 py-1">
+                                            <i class="bi bi-clock-history me-1"></i>Activa
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-success bg-opacity-25 text-success border border-success border-opacity-50 px-2 py-1">
+                                            <i class="bi bi-check2-circle me-1"></i>Al Día
+                                        </span>
+                                    }
+                                </td>
+
+                                <!-- 7. Acciones -->
+                                <td class="text-end" onclick="event.stopPropagation();">
+                                    <div class="btn-group btn-group-sm" role="group">
+                                        <!-- Botón Prestar Más -->
+                                        <button type="button" class="btn btn-outline-info" title="Prestarle más dinero a @c.Deudor" 
+                                                onclick="abrirModalPrestarMas(@c.Id, '@c.Deudor', @c.SaldoPendiente, @(c.TotalCuotas ?? 1), '@(c.FechaVencimiento?.ToString("yyyy-MM-dd") ?? "")', '@(c.FrecuenciaPago ?? "Mensual")')">
+                                            <i class="bi bi-plus-circle me-1"></i> Prestar +
+                                        </button>
+
+                                        <!-- Botón Abonar -->
+                                        @if (c.SaldoPendiente > 0)
+                                        {
+                                            <button type="button" class="btn btn-outline-success" title="Registrar abono de @c.Deudor" 
+                                                    onclick="abrirModalAbono(@c.Id, '@c.Deudor', @c.SaldoPendiente, @(c.TotalCuotas ?? 1), @cuotasPagadas, @valorCuota, '@(c.FechaVencimiento?.ToString("yyyy-MM-dd") ?? "")', '@(c.FrecuenciaPago ?? "Mensual")')">
+                                                <i class="bi bi-cash-stack me-1"></i> Abonar
+                                            </button>
+                                        }
+
+                                        <!-- Botón Historial -->
+                                        <button type="button" class="btn btn-outline-light" title="Ver historial de folios y abonos" 
+                                                onclick="verHistorial(@c.Id, '@c.Deudor')">
+                                            <i class="bi bi-clock-history"></i>
+                                        </button>
+
+                                        <!-- Botón Editar -->
+                                        <button type="button" class="btn btn-outline-secondary" title="Editar datos y plan de cuotas" 
+                                                onclick="abrirModalEditar(@c.Id, '@c.Deudor', '@c.Concepto', '@(c.Observacion ?? "")', '@(c.TelefonoContacto ?? "")', '@(c.TotalCuotas?.ToString() ?? "")', '@(c.CuotasPagadas?.ToString() ?? "0")', '@(c.FechaVencimiento?.ToString("yyyy-MM-dd") ?? "")', '@(c.FrecuenciaPago ?? "Mensual")')">
+                                            <i class="bi bi-pencil"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- MODAL: PRESTAR DINERO (CON PLAN DE CUOTAS Y VENCIMIENTO) -->
+<!-- ========================================================================= -->
+<div class="modal fade" id="modalPrestarGeneral" tabindex="-1" aria-labelledby="modalPrestarGeneralLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content glass-card border-secondary text-light shadow-lg">
+            <form asp-action="Prestar" method="post">
+                @Html.AntiForgeryToken()
+                <div class="modal-header border-secondary">
+                    <h5 class="modal-title fw-bold text-info" id="modalPrestarGeneralLabel">
+                        <i class="bi bi-plus-circle me-2"></i> Prestar Dinero
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <!-- Selector: Persona Existente vs Nueva Persona -->
+                    <div class="mb-3">
+                        <label class="form-label text-light fw-medium">¿A quién le prestas el dinero?</label>
+                        <div class="btn-group w-100 mb-2" role="group">
+                            <input type="radio" class="btn-check" name="tipoDestino" id="radioNuevo" value="nuevo" checked onchange="cambiarTipoDestino('nuevo')">
+                            <label class="btn btn-outline-info" for="radioNuevo"><i class="bi bi-person-plus me-1"></i> Nueva Persona</label>
+
+                            <input type="radio" class="btn-check" name="tipoDestino" id="radioExistente" value="existente" onchange="cambiarTipoDestino('existente')">
+                            <label class="btn btn-outline-info" for="radioExistente"><i class="bi bi-people me-1"></i> Persona Existente</label>
+                        </div>
+                    </div>
+
+                    <!-- Si es persona existente -->
+                    <div class="mb-3 d-none" id="divPersonaExistente">
+                        <label class="form-label text-light fw-medium">Selecciona el Deudor Registrado *</label>
+                        <select name="cuentaPorCobrarId" id="selectDeudorExistente" class="form-select form-select-dark">
+                            <option value="">-- Selecciona una persona --</option>
+                            @foreach (var d in Model)
+                            {
+                                <option value="@d.Id" data-saldo="@d.SaldoPendiente">@d.Deudor (Saldo actual: $@d.SaldoPendiente.ToString("N0") COP)</option>
+                            }
+                        </select>
+                    </div>
+
+                    <!-- Si es nueva persona -->
+                    <div id="divNuevaPersona">
+                        <div class="row g-2 mb-3">
+                            <div class="col-md-7">
+                                <label class="form-label text-light fw-medium">Nombre Completo del Deudor *</label>
+                                <input type="text" name="nuevoDeudor" id="inputNuevoDeudor" class="form-control form-control-dark" placeholder="Ej: Carlos Pérez">
+                            </div>
+                            <div class="col-md-5">
+                                <label class="form-label text-light fw-medium">Teléfono / WhatsApp (Opcional)</label>
+                                <input type="text" name="telefono" id="inputTelefono" class="form-control form-control-dark" placeholder="Ej: 3001234567">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <!-- Monto a prestar -->
+                        <div class="col-md-6">
+                            <label class="form-label text-light fw-medium">Monto a Prestar (COP) *</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-dark border-secondary text-info fw-bold">$</span>
+                                <input type="number" step="0.01" name="monto" id="prestarMontoInput" class="form-control form-control-dark fw-bold text-info fs-5" placeholder="0.00" required min="1" oninput="calcularValorCuotaPrestar()">
+                            </div>
+                        </div>
+                        <!-- Cuenta de origen -->
+                        <div class="col-md-6">
+                            <label class="form-label text-light fw-medium">¿De qué cuenta sale el dinero? *</label>
+                            <select name="cuentaOrigenId" class="form-select form-select-dark" required>
+                                @foreach (var cta in cuentas)
+                                {
+                                    <option value="@cta.Id">@cta.Nombre — Disponible: $@cta.SaldoActual.ToString("N2") COP</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Concepto -->
+                    <div class="mb-3">
+                        <label class="form-label text-light fw-medium">Concepto / Motivo del Préstamo *</label>
+                        <input type="text" name="concepto" class="form-control form-control-dark" placeholder="Ej: Préstamo para repuestos de moto" required>
+                    </div>
+
+                    <!-- SECCIÓN: PROGRAMACIÓN DE CUOTAS Y VENCIMIENTO -->
+                    <div class="p-3 rounded-3 mb-3" style="background: rgba(6, 182, 212, 0.08); border: 1px solid rgba(6, 182, 212, 0.25);">
+                        <div class="d-flex align-items-center gap-2 mb-2 text-info fw-bold">
+                            <i class="bi bi-calendar2-week-fill"></i> Programación de Cuotas & Vencimiento (Cobro)
+                        </div>
+                        <div class="row g-2">
+                            <div class="col-md-4">
+                                <label class="form-label text-light fs-8 fw-medium">Cantidad de Cuotas</label>
+                                <input type="number" name="totalCuotas" id="prestarTotalCuotas" class="form-control form-control-dark" value="1" min="1" max="120" placeholder="Ej: 3" oninput="calcularValorCuotaPrestar()">
+                                <small class="text-muted fs-9" id="prestarCalculoCuota">Valor estimado: $0 COP c/u</small>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label text-light fs-8 fw-medium">Frecuencia de Pago</label>
+                                <select name="frecuenciaPago" id="prestarFrecuencia" class="form-select form-select-dark">
+                                    <option value="Mensual" selected>Mensual</option>
+                                    <option value="Quincenal">Quincenal</option>
+                                    <option value="Semanal">Semanal</option>
+                                    <option value="Único">Pago Único</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label text-light fs-8 fw-medium">Fecha Vencimiento (1ra Cuota)</label>
+                                <input type="date" name="fechaVencimiento" id="prestarFechaVencimiento" class="form-control form-control-dark" value="@DateTime.Today.AddMonths(1).ToString("yyyy-MM-dd")">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Observación -->
+                    <div class="mb-3">
+                        <label class="form-label text-light fw-medium">Observación / Acuerdo de Pago (Opcional)</label>
+                        <textarea name="observacion" id="prestarObservacion" class="form-control form-control-dark" rows="2" placeholder="Ej: Acordó pagar el día 15 y 30 de cada mes..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-info fw-bold">
+                        <i class="bi bi-check-circle me-1"></i> Confirmar y Prestar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- MODAL: REGISTRAR ABONO RECIBIDO -->
+<!-- ========================================================================= -->
+<div class="modal fade" id="modalAbono" tabindex="-1" aria-labelledby="modalAbonoLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content glass-card border-secondary text-light shadow-lg">
+            <form asp-action="Abonar" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="cuentaPorCobrarId" id="abonoCuentaPorCobrarId">
+                <div class="modal-header border-secondary">
+                    <h5 class="modal-title fw-bold text-success" id="modalAbonoLabel">
+                        <i class="bi bi-cash-stack me-2"></i> Registrar Abono Recibido
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <!-- Resumen del Deudor y Cuotas -->
+                    <div class="p-3 rounded-3 mb-3" style="background: rgba(16, 185, 129, 0.08); border: 1px dashed rgba(16, 185, 129, 0.3);">
+                        <div class="row align-items-center">
+                            <div class="col-md-4">
+                                <span class="text-muted fs-8 d-block">Deudor:</span>
+                                <strong class="text-light fs-6" id="abonoDeudorNombre">---</strong>
+                            </div>
+                            <div class="col-md-4 text-center">
+                                <span class="text-muted fs-8 d-block">Plan de Cuotas:</span>
+                                <strong class="text-warning fs-6" id="abonoCuotasResumen">Cuota 0 de 0</strong>
+                            </div>
+                            <div class="col-md-4 text-md-end">
+                                <span class="text-muted fs-8 d-block">Saldo Pendiente:</span>
+                                <strong class="text-success fs-5" id="abonoSaldoPendiente">$0.00</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <!-- Valor del abono -->
+                        <div class="col-md-6">
+                            <label class="form-label text-light fw-medium">Valor del Abono (COP) *</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-dark border-secondary text-success fw-bold">$</span>
+                                <input type="number" step="0.01" name="monto" id="abonoMontoInput" class="form-control form-control-dark fw-bold text-success fs-5" placeholder="0.00" required min="1">
+                            </div>
+                            <div class="d-flex gap-2 mt-2">
+                                <button type="button" class="btn btn-sm btn-outline-warning" id="btnAbonoCuota">Pagar 1 Cuota Sugerida</button>
+                                <button type="button" class="btn btn-sm btn-outline-success" id="btnAbonoTotal">Pagar Saldo Total</button>
+                            </div>
+                        </div>
+
+                        <!-- Cuenta de destino -->
+                        <div class="col-md-6">
+                            <label class="form-label text-light fw-medium">¿A qué cuenta entra el dinero? *</label>
+                            <select name="cuentaDestinoId" class="form-select form-select-dark" required>
+                                @foreach (var cta in cuentas)
+                                {
+                                    <option value="@cta.Id">@cta.Nombre — Saldo actual: $@cta.SaldoActual.ToString("N2") COP</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label text-light fw-medium">Cuotas que amortiza con este pago</label>
+                            <input type="number" name="cuotasAbonadas" id="abonoCuotasAbonadas" class="form-control form-control-dark" value="1" min="1">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-light fw-medium">Nueva Fecha de Próximo Cobro (Opcional)</label>
+                            <input type="date" name="proximaFechaVencimiento" id="abonoProximaFecha" class="form-control form-control-dark">
+                        </div>
+                    </div>
+
+                    <!-- Concepto -->
+                    <div class="mb-3">
+                        <label class="form-label text-light fw-medium">Concepto del Abono *</label>
+                        <input type="text" name="concepto" id="abonoConcepto" class="form-control form-control-dark" value="Abono a deuda pendiente" required>
+                    </div>
+
+                    <!-- Observación -->
+                    <div class="mb-3">
+                        <label class="form-label text-light fw-medium">Observación / Nota (Opcional)</label>
+                        <textarea name="observacion" class="form-control form-control-dark" rows="2" placeholder="Ej: Pago de la primera cuota acordada..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-success fw-bold">
+                        <i class="bi bi-check-circle me-1"></i> Registrar Abono
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- MODAL: EDITAR DEUDOR Y PLAN DE CUOTAS -->
+<!-- ========================================================================= -->
+<div class="modal fade" id="modalEditar" tabindex="-1" aria-labelledby="modalEditarLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content glass-card border-secondary text-light shadow-lg">
+            <form asp-action="Editar" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" id="editId">
+                <div class="modal-header border-secondary">
+                    <h5 class="modal-title fw-bold text-warning" id="modalEditarLabel">
+                        <i class="bi bi-pencil-square me-2"></i> Editar Deudor & Plan de Cuotas
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-7">
+                            <label class="form-label text-light fw-medium">Nombre del Deudor *</label>
+                            <input type="text" name="deudor" id="editDeudor" class="form-control form-control-dark" required>
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label text-light fw-medium">Teléfono / WhatsApp</label>
+                            <input type="text" name="telefono" id="editTelefono" class="form-control form-control-dark" placeholder="Ej: 3001234567">
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label text-light fw-medium">Concepto General *</label>
+                        <input type="text" name="concepto" id="editConcepto" class="form-control form-control-dark" required>
+                    </div>
+
+                    <!-- Cuotas y Vencimiento -->
+                    <div class="p-3 rounded-3 mb-3" style="background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.25);">
+                        <div class="text-warning fw-bold mb-2"><i class="bi bi-calendar2-week"></i> Ajustar Plan de Pagos & Cuotas</div>
+                        <div class="row g-2">
+                            <div class="col-md-3">
+                                <label class="form-label text-light fs-8 fw-medium">Total de Cuotas</label>
+                                <input type="number" name="totalCuotas" id="editTotalCuotas" class="form-control form-control-dark" min="1">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label text-light fs-8 fw-medium">Cuotas Pagadas</label>
+                                <input type="number" name="cuotasPagadas" id="editCuotasPagadas" class="form-control form-control-dark" min="0">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label text-light fs-8 fw-medium">Frecuencia</label>
+                                <select name="frecuenciaPago" id="editFrecuenciaPago" class="form-select form-select-dark">
+                                    <option value="Mensual">Mensual</option>
+                                    <option value="Quincenal">Quincenal</option>
+                                    <option value="Semanal">Semanal</option>
+                                    <option value="Único">Pago Único</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label text-light fs-8 fw-medium">Fecha Vencimiento</label>
+                                <input type="date" name="fechaVencimiento" id="editFechaVencimiento" class="form-control form-control-dark">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label text-light fw-medium">Observación / Notas</label>
+                        <textarea name="observacion" id="editObservacion" class="form-control form-control-dark" rows="2"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-warning fw-bold text-dark">
+                        <i class="bi bi-save me-1"></i> Guardar Cambios
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- MODAL: HISTORIAL DE MOVIMIENTOS DEL DEUDOR (AJAX DETALLADO) -->
+<!-- ========================================================================= -->
+<div class="modal fade" id="modalHistorial" tabindex="-1" aria-labelledby="modalHistorialLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-xl">
+        <div class="modal-content glass-card border-secondary text-light shadow-lg">
+            <div class="modal-header border-secondary pb-3">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="avatar-initial rounded-circle bg-dark border border-info d-flex align-items-center justify-content-center text-info fw-bold fs-4" style="width: 48px; height: 48px;" id="histAvatar">
+                        CP
+                    </div>
+                    <div>
+                        <h4 class="modal-title fw-bold text-light mb-0" id="modalHistorialLabel">
+                            <span id="histDeudorNombre">Cargando...</span>
+                        </h4>
+                        <div class="d-flex align-items-center gap-2 mt-1">
+                            <span class="badge" id="histBadgeEstado">Activa</span>
+                            <small class="text-muted" id="histConceptoGeneral">---</small>
+                        </div>
+                    </div>
+                </div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div id="historialLoading" class="text-center py-5">
+                    <div class="spinner-border text-info" role="status"></div>
+                    <p class="text-muted mt-2">Cargando trazabilidad contable, plan de cuotas y folios...</p>
+                </div>
+                <div id="historialContenido" class="d-none">
+                    <!-- Resumen Financiero Top Cards -->
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <div class="p-3 rounded-3 h-100" style="background: rgba(59, 130, 246, 0.1); border: 1px solid rgba(59, 130, 246, 0.3);">
+                                <span class="text-muted fs-8 d-block text-uppercase fw-semibold"><i class="bi bi-arrow-up-right-circle text-primary me-1"></i> Total Prestado</span>
+                                <div class="fs-3 fw-bold text-light mt-1" id="histTotalPrestado">$0.00</div>
+                                <small class="text-muted fs-8">Capital total entregado</small>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="p-3 rounded-3 h-100" style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3);">
+                                <span class="text-muted fs-8 d-block text-uppercase fw-semibold"><i class="bi bi-check2-circle text-success me-1"></i> Total Abonado / Recuperado</span>
+                                <div class="fs-3 fw-bold text-success mt-1" id="histTotalAbonado">$0.00</div>
+                                <small class="text-muted fs-8" id="histPorcRecuperado">Recuperado: 0.0%</small>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="p-3 rounded-3 h-100" style="background: rgba(6, 182, 212, 0.1); border: 1px solid rgba(6, 182, 212, 0.3);">
+                                <span class="text-muted fs-8 d-block text-uppercase fw-semibold"><i class="bi bi-hourglass-split text-info me-1"></i> Saldo Pendiente Actual</span>
+                                <div class="fs-3 fw-bold text-info mt-1" id="histSaldoPendiente">$0.00</div>
+                                <small class="text-muted fs-8">Monto exigible por cobrar hoy</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Banner de Plan de Cuotas y Vencimiento -->
+                    <div class="p-3 rounded-3 mb-4" style="background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.25);">
+                        <div class="row align-items-center g-2 text-center text-md-start">
+                            <div class="col-md-3">
+                                <span class="text-muted fs-8 d-block"><i class="bi bi-calendar-range text-warning me-1"></i> Plan de Cuotas:</span>
+                                <strong class="text-light fs-6" id="histCuotasTexto">0 de 0 cuotas</strong>
+                            </div>
+                            <div class="col-md-3">
+                                <span class="text-muted fs-8 d-block"><i class="bi bi-cash-coin text-warning me-1"></i> Valor Cuota Estimado:</span>
+                                <strong class="text-warning fs-6" id="histValorCuotaTexto">$0.00 COP</strong>
+                            </div>
+                            <div class="col-md-3">
+                                <span class="text-muted fs-8 d-block"><i class="bi bi-clock-history text-warning me-1"></i> Frecuencia:</span>
+                                <strong class="text-light fs-6" id="histFrecuenciaTexto">Mensual</strong>
+                            </div>
+                            <div class="col-md-3">
+                                <span class="text-muted fs-8 d-block"><i class="bi bi-calendar-event-fill text-warning me-1"></i> Próximo Vencimiento:</span>
+                                <strong class="fs-6" id="histVencimientoTexto">Sin asignar</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Cabecera de Lista y Filtros -->
+                    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                        <h6 class="fw-bold mb-0 text-light d-flex align-items-center gap-2">
+                            <i class="bi bi-list-columns-reverse text-warning"></i>
+                            Trazabilidad: ¿Cuándo, Cuánto, Por Qué y Dónde?
+                        </h6>
+                        <div class="btn-group btn-group-sm" role="group">
+                            <button type="button" class="btn btn-outline-secondary active" onclick="filtrarTipoHistorial('todos', this)">Todos</button>
+                            <button type="button" class="btn btn-outline-info" onclick="filtrarTipoHistorial('PrestamoOtorgado', this)">Solo Préstamos (Salidas)</button>
+                            <button type="button" class="btn btn-outline-success" onclick="filtrarTipoHistorial('CobroCartera', this)">Solo Abonos (Entradas)</button>
+                        </div>
+                    </div>
+
+                    <!-- Contenedor de Tarjetas de Movimientos -->
+                    <div id="historialListaCards" class="d-flex flex-column gap-3" style="max-height: 440px; overflow-y: auto; padding-right: 5px;">
+                        <!-- Tarjetas dinámicas inyectadas por JS -->
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer border-secondary">
+                <button type="button" class="btn btn-outline-secondary px-4" data-bs-dismiss="modal">Cerrar Historial</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Filtro en tiempo real tabla principal
+        document.getElementById('filtroDeudores').addEventListener('input', function () {
+            const query = this.value.toLowerCase().trim();
+            const filas = document.querySelectorAll('.fila-deudor');
+            filas.forEach(fila => {
+                const nombre = fila.querySelector('.deudor-nombre')?.innerText.toLowerCase() || '';
+                const concepto = fila.querySelector('.deudor-concepto')?.innerText.toLowerCase() || '';
+                if (nombre.includes(query) || concepto.includes(query)) {
+                    fila.style.display = '';
+                } else {
+                    fila.style.display = 'none';
+                }
+            });
+        });
+
+        // Alternar tipo de destino en modal Prestar
+        function cambiarTipoDestino(tipo) {
+            const divNuevo = document.getElementById('divNuevaPersona');
+            const divExistente = document.getElementById('divPersonaExistente');
+            const inputNuevo = document.getElementById('inputNuevoDeudor');
+            const selectExistente = document.getElementById('selectDeudorExistente');
+
+            if (tipo === 'nuevo') {
+                divNuevo.classList.remove('d-none');
+                divExistente.classList.add('d-none');
+                inputNuevo.required = true;
+                selectExistente.required = false;
+                selectExistente.value = '';
+            } else {
+                divNuevo.classList.add('d-none');
+                divExistente.classList.remove('d-none');
+                inputNuevo.required = false;
+                inputNuevo.value = '';
+                selectExistente.required = true;
+            }
+        }
+
+        function calcularValorCuotaPrestar() {
+            const monto = parseFloat(document.getElementById('prestarMontoInput').value) || 0;
+            const cuotas = parseInt(document.getElementById('prestarTotalCuotas').value) || 1;
+            const el = document.getElementById('prestarCalculoCuota');
+            if (cuotas > 0 && monto > 0) {
+                const v = monto / cuotas;
+                el.innerText = 'Valor estimado: $' + v.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 }) + ' COP c/u';
+            } else {
+                el.innerText = 'Valor estimado: $0 COP c/u';
+            }
+        }
+
+        // Abrir Modal Prestar Más a Deudor Específico
+        function abrirModalPrestarMas(id, nombre, saldo, totalCuotas = 1, fechaVenc = '', frecuencia = 'Mensual') {
+            document.getElementById('radioExistente').checked = true;
+            cambiarTipoDestino('existente');
+            document.getElementById('selectDeudorExistente').value = id;
+            if (totalCuotas) document.getElementById('prestarTotalCuotas').value = totalCuotas;
+            if (fechaVenc) document.getElementById('prestarFechaVencimiento').value = fechaVenc;
+            if (frecuencia) document.getElementById('prestarFrecuencia').value = frecuencia;
+            
+            const modal = new bootstrap.Modal(document.getElementById('modalPrestarGeneral'));
+            modal.show();
+        }
+
+        // Abrir Modal Abono
+        let saldoActualGlobal = 0;
+        let valorCuotaSugeridaGlobal = 0;
+
+        function abrirModalAbono(id, nombre, saldo, totalCuotas = 1, cuotasPagadas = 0, valorCuota = 0, fechaVenc = '', frecuencia = 'Mensual') {
+            saldoActualGlobal = saldo;
+            valorCuotaSugeridaGlobal = valorCuota > 0 ? valorCuota : saldo;
+
+            document.getElementById('abonoCuentaPorCobrarId').value = id;
+            document.getElementById('abonoDeudorNombre').innerText = nombre;
+            document.getElementById('abonoSaldoPendiente').innerText = '$' + Number(saldo).toLocaleString('es-CO', { minimumFractionDigits: 2 }) + ' COP';
+            document.getElementById('abonoCuotasResumen').innerText = `Cuota ${cuotasPagadas} de ${totalCuotas} (${frecuencia})`;
+            document.getElementById('abonoMontoInput').value = '';
+            document.getElementById('abonoMontoInput').max = saldo;
+            document.getElementById('abonoConcepto').value = 'Abono a deuda de ' + nombre;
+            document.getElementById('abonoCuotasAbonadas').value = 1;
+
+            if (fechaVenc) {
+                // Calcular sugerencia de próxima fecha según frecuencia
+                const d = new Date(fechaVenc);
+                if (frecuencia === 'Quincenal') d.setDate(d.getDate() + 15);
+                else if (frecuencia === 'Semanal') d.setDate(d.getDate() + 7);
+                else d.setMonth(d.getMonth() + 1);
+                
+                try {
+                    document.getElementById('abonoProximaFecha').value = d.toISOString().split('T')[0];
+                } catch(e){}
+            }
+
+            const modal = new bootstrap.Modal(document.getElementById('modalAbono'));
+            modal.show();
+        }
+
+        document.getElementById('btnAbonoCuota').addEventListener('click', function () {
+            document.getElementById('abonoMontoInput').value = Math.min(saldoActualGlobal, valorCuotaSugeridaGlobal);
+        });
+
+        document.getElementById('btnAbonoTotal').addEventListener('click', function () {
+            document.getElementById('abonoMontoInput').value = saldoActualGlobal;
+        });
+
+        // Abrir Modal Editar
+        function abrirModalEditar(id, nombre, concepto, observacion, telefono, totalCuotas = '', cuotasPagadas = '0', fechaVenc = '', frecuencia = 'Mensual') {
+            document.getElementById('editId').value = id;
+            document.getElementById('editDeudor').value = nombre;
+            document.getElementById('editConcepto').value = concepto;
+            document.getElementById('editObservacion').value = observacion;
+            document.getElementById('editTelefono').value = telefono;
+            document.getElementById('editTotalCuotas').value = totalCuotas;
+            document.getElementById('editCuotasPagadas').value = cuotasPagadas;
+            document.getElementById('editFechaVencimiento').value = fechaVenc;
+            document.getElementById('editFrecuenciaPago').value = frecuencia || 'Mensual';
+
+            const modal = new bootstrap.Modal(document.getElementById('modalEditar'));
+            modal.show();
+        }
+
+        // Historial Global Cache para Filtros
+        let movimientosHistorialActual = [];
+
+        function filtrarTipoHistorial(tipo, btn) {
+            btn.parentElement.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            renderizarListaMovimientos(tipo);
+        }
+
+        function renderizarListaMovimientos(filtroTipo = 'todos') {
+            const container = document.getElementById('historialListaCards');
+            container.innerHTML = '';
+
+            const lista = filtroTipo === 'todos' 
+                ? movimientosHistorialActual 
+                : movimientosHistorialActual.filter(m => m.tipo === filtroTipo);
+
+            if (!lista || lista.length === 0) {
+                container.innerHTML = `
+                    <div class="p-4 text-center text-muted glass-card">
+                        <i class="bi bi-info-circle fs-3 d-block mb-2 text-secondary"></i>
+                        No se encontraron registros para el filtro seleccionado.
+                    </div>
+                `;
+                return;
+            }
+
+            lista.forEach(m => {
+                const esPrestamo = m.tipo === 'PrestamoOtorgado';
+                const cardBorder = esPrestamo ? 'border-info' : 'border-success';
+                const iconClass = esPrestamo ? 'bi-arrow-up-right-circle-fill text-info' : 'bi-arrow-down-left-circle-fill text-success';
+                const tipoBadge = esPrestamo ? 'bg-info text-info' : 'bg-success text-success';
+                const tipoTexto = esPrestamo ? 'PRÉSTAMO DESEMBOLSADO' : 'ABONO RECIBIDO';
+                const valorSigno = esPrestamo ? '+' : '-';
+                const valorColor = esPrestamo ? 'text-info' : 'text-success';
+                const cuentaLabel = esPrestamo ? 'Salió de cuenta:' : 'Entró a cuenta:';
+
+                const cardHtml = `
+                    <div class="p-3 rounded-3 glass-card position-relative ${m.anulado ? 'opacity-50 text-decoration-line-through' : ''}" style="border-left: 4px solid ${esPrestamo ? '#06B6D4' : '#10B981'}; background: rgba(17, 24, 39, 0.6);">
+                        <div class="row align-items-center g-2">
+                            <!-- Cuándo & Folio -->
+                            <div class="col-md-3">
+                                <div class="d-flex align-items-center gap-2 mb-1">
+                                    <i class="bi ${iconClass} fs-5"></i>
+                                    <span class="badge ${tipoBadge} bg-opacity-25 border ${cardBorder} border-opacity-50 fs-8">${tipoTexto}</span>
+                                </div>
+                                <div class="text-light fw-semibold fs-7"><i class="bi bi-calendar-event text-secondary me-1"></i>${m.fecha}</div>
+                                <div class="mt-1"><span class="badge-folio">${m.folio}</span></div>
+                            </div>
+
+                            <!-- Por qué & Observación -->
+                            <div class="col-md-6">
+                                <div class="text-light fw-medium fs-6 mb-1">
+                                    <i class="bi bi-chat-left-quote text-warning me-1"></i>
+                                    <strong>Concepto / Motivo:</strong> ${m.concepto}
+                                </div>
+                                ${m.observacion ? `
+                                    <div class="p-2 rounded-2 text-muted fs-8 mb-1" style="background: rgba(255,255,255,0.04); border-left: 2px solid rgba(245, 158, 11, 0.4);">
+                                        <i class="bi bi-file-text me-1 text-warning"></i><strong>Nota / Acuerdo:</strong> ${m.observacion}
+                                    </div>
+                                ` : ''}
+                                <div class="text-muted fs-8 mt-1">
+                                    <i class="bi bi-bank text-secondary me-1"></i>${cuentaLabel} <strong class="text-light">${m.cuenta}</strong>
+                                </div>
+                                ${m.anulado ? `
+                                    <div class="text-danger small mt-2 fw-bold">
+                                        <i class="bi bi-x-circle-fill me-1"></i>[ANULADO]: ${m.motivoAnulacion || 'Sin motivo'}
+                                    </div>
+                                ` : ''}
+                            </div>
+
+                            <!-- Cuánto (Monto) -->
+                            <div class="col-md-3 text-md-end">
+                                <span class="text-muted fs-8 d-block uppercase">Monto de la Operación</span>
+                                <div class="fs-4 fw-bold ${valorColor}">
+                                    ${valorSigno} $${Number(m.valor).toLocaleString('es-CO', { minimumFractionDigits: 2 })}
+                                </div>
+                                <small class="text-muted fs-8">COP</small>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                container.insertAdjacentHTML('beforeend', cardHtml);
+            });
+        }
+
+        // Ver Historial AJAX
+        async function verHistorial(id, nombre) {
+            const modal = new bootstrap.Modal(document.getElementById('modalHistorial'));
+            modal.show();
+
+            const loading = document.getElementById('historialLoading');
+            const contenido = document.getElementById('historialContenido');
+            const deudorNombreEl = document.getElementById('histDeudorNombre');
+            const avatarEl = document.getElementById('histAvatar');
+            const badgeEstadoEl = document.getElementById('histBadgeEstado');
+            const conceptoGeneralEl = document.getElementById('histConceptoGeneral');
+
+            loading.classList.remove('d-none');
+            contenido.classList.add('d-none');
+            deudorNombreEl.innerText = 'Cargando trazabilidad de ' + nombre + '...';
+
+            try {
+                const response = await fetch('/Cartera/Historial/' + id);
+                if (!response.ok) throw new Error('Error al consultar el historial.');
+                const data = await response.json();
+
+                // Encabezado
+                deudorNombreEl.innerText = data.deudor;
+                avatarEl.innerText = data.deudor.substring(0, Math.min(2, data.deudor.length)).toUpperCase();
+                conceptoGeneralEl.innerText = data.concepto || 'Sin concepto general';
+
+                if (data.estado === 'Activa') {
+                    badgeEstadoEl.className = 'badge bg-info bg-opacity-25 text-info border border-info border-opacity-50';
+                    badgeEstadoEl.innerText = 'Deuda Activa';
+                } else {
+                    badgeEstadoEl.className = 'badge bg-success bg-opacity-25 text-success border border-success border-opacity-50';
+                    badgeEstadoEl.innerText = 'Totalmente Al Día';
+                }
+
+                // Totales
+                const prestado = Number(data.totalPrestado) || 0;
+                const abonado = Number(data.totalAbonado) || 0;
+                const pendiente = Number(data.saldoPendiente) || 0;
+                const porc = prestado > 0 ? ((abonado / prestado) * 100).toFixed(1) : (pendiente === 0 ? '100.0' : '0.0');
+
+                document.getElementById('histTotalPrestado').innerText = '$' + prestado.toLocaleString('es-CO', { minimumFractionDigits: 2 }) + ' COP';
+                document.getElementById('histTotalAbonado').innerText = '$' + abonado.toLocaleString('es-CO', { minimumFractionDigits: 2 }) + ' COP';
+                document.getElementById('histSaldoPendiente').innerText = '$' + pendiente.toLocaleString('es-CO', { minimumFractionDigits: 2 }) + ' COP';
+                document.getElementById('histPorcRecuperado').innerText = 'Recuperado: ' + porc + '%';
+
+                // Plan de Cuotas
+                const totalC = data.totalCuotas || 1;
+                const pagadasC = data.cuotasPagadas || 0;
+                document.getElementById('histCuotasTexto').innerText = `${pagadasC} de ${totalC} cuotas canceladas`;
+                document.getElementById('histValorCuotaTexto').innerText = '$' + Number(data.valorCuotaEstimada || 0).toLocaleString('es-CO', { minimumFractionDigits: 0 }) + ' COP';
+                document.getElementById('histFrecuenciaTexto').innerText = data.frecuenciaPago || 'Mensual';
+                
+                const vencEl = document.getElementById('histVencimientoTexto');
+                if (data.fechaVencimiento && pendiente > 0) {
+                    vencEl.className = 'fs-6 text-warning';
+                    vencEl.innerText = data.fechaVencimiento;
+                } else if (pendiente === 0) {
+                    vencEl.className = 'fs-6 text-success';
+                    vencEl.innerText = 'Deuda Cancelada';
+                } else {
+                    vencEl.className = 'fs-6 text-muted';
+                    vencEl.innerText = 'Sin fecha';
+                }
+
+                // Guardar y renderizar lista
+                movimientosHistorialActual = data.movimientos || [];
+                renderizarListaMovimientos('todos');
+
+                loading.classList.add('d-none');
+                contenido.classList.remove('d-none');
+            } catch (err) {
+                loading.classList.add('d-none');
+                deudorNombreEl.innerText = 'Error al cargar datos';
+                document.getElementById('historialListaCards').innerHTML = `
+                    <div class="alert alert-danger">${err.message}</div>
+                `;
+                contenido.classList.remove('d-none');
+            }
+        }
+    </script>
+}

@@ -1,0 +1,65 @@
+================================================================================
+          GUÍA DE CREDENCIALES Y CONFIGURACIÓN IIS / SQL SERVER
+       Sistema de Finanzas Personales & Auditoría Contable (Willian S.A.S.)
+================================================================================
+
+1. DATOS DE CONEXIÓN A SQL SERVER Y SSMS (Management Studio)
+--------------------------------------------------------------------------------
+Servidor SQL Server (Instancia): localhost\PROYECTO  (o .\PROYECTO)
+Base de Datos:                  FinanzasPersonalesDB
+
+Usuario SQL Authentication:     finanzas_user
+Contraseña SQL Authentication:  Finanzas2026*!
+Permisos en BD:                 db_owner (Acceso total lectura/escritura)
+
+Modo Autenticación de Windows:  Windows Authentication (Integrated Security = True)
+
+Cadena de Conexión (SQL Authentication):
+Server=localhost\PROYECTO;Database=FinanzasPersonalesDB;User Id=finanzas_user;Password=Finanzas2026*!;TrustServerCertificate=True;
+
+Cadena de Conexión (Windows Authentication):
+Server=localhost\PROYECTO;Database=FinanzasPersonalesDB;Integrated Security=True;TrustServerCertificate=True;
+
+--------------------------------------------------------------------------------
+2. CREDENCIALES DE ACCESO AL SISTEMA WEB (USUARIO ADMINISTRADOR)
+--------------------------------------------------------------------------------
+Nombre del Administrador:        ANDRES (Willian Andrés Ortiz)
+Usuario (Login):                 andres
+Contraseña / Clave de Acceso:    1143962290
+Rol del Sistema:                 Administrador (Acceso Total)
+Ruta de Inicio de Sesión:        http://localhost:9204/Account/Login (o http://localhost:8080/Account/Login)
+Método de Encriptación:          SHA256 Base64 Hash
+
+--------------------------------------------------------------------------------
+3. RUTAS DE PROYECTO Y SERVIDOR IIS
+--------------------------------------------------------------------------------
+Código Fuente (C# ASP.NET Core MVC): d:\antigravity\finanza\FinanzasWeb
+Directorio de Publicación (IIS):      d:\antigravity\finanza\publish
+Archivo web.config para IIS:         d:\antigravity\finanza\publish\web.config
+
+Servidor Producción Principal:   http://localhost:9204
+Servidor Producción IIS (Alt):   http://localhost:8080
+
+--------------------------------------------------------------------------------
+4. PASOS PARA CONFIGURAR EL SITIO EN IIS MANAGER (inetmgr)
+--------------------------------------------------------------------------------
+Paso 1: Abrir el Administrador de IIS (Win + R -> inetmgr -> Enter).
+Paso 2: En la barra lateral izquierda, clic derecho en 'Sitios' -> 'Agregar sitio web...'.
+Paso 3: Nombre del sitio: FinanzasWeb
+Paso 4: Ruta física: d:\antigravity\finanza\publish
+Paso 5: Puerto: 8080 (o el puerto deseado).
+Paso 6: Ir a 'Pools de aplicaciones' (Application Pools) en la barra lateral.
+Paso 7: Seleccionar 'FinanzasWeb' -> 'Configuración básica' -> Versión de .NET CLR: 'Sin código administrado' (No Managed Code).
+Paso 8: Clic en Aceptar. El sitio estará listo en http://localhost:8080.
+
+--------------------------------------------------------------------------------
+5. RESUMEN DE SALDOS BASE AUDITADOS (MES 0 - AGOSTO 2026)
+--------------------------------------------------------------------------------
+- Efectivo Físico (Caja Maestra):                        $30.000,00 COP
+- Ualá (Cuenta Remunerada 5% E.A.):                       $565,90 COP
+- Cuentas por Cobrar (Jhoana $130k + Gerson $40k):      $170.000,00 COP
+- Banco Agrario (Préstamo):                            $5.533.845,00 COP
+- Préstamo Nubank (48 cuotas):                         $3.941.102,43 COP
+- Tarjeta de Crédito Nubank (Cupo $400k):                $398.664,25 COP
+- Don Diego / Denia / Jhoana / Papá / Paola:             $700.000,00 COP
+================================================================================

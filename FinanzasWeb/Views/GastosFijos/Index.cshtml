@@ -1,0 +1,358 @@
+@model List<FinanzasWeb.Models.GastoFijo>
+@{
+    ViewData["Title"] = "Gastos Fijos & Periódicos";
+    var totalMensual = (decimal)(ViewBag.TotalMensual ?? 0m);
+    var totalQuincenal = (decimal)(ViewBag.TotalQuincenal ?? 0m);
+    var cantidadActivos = (int)(ViewBag.CantidadActivos ?? 0);
+    var proximosVencer = (int)(ViewBag.ProximosVencer ?? 0);
+    var cuentas = (List<FinanzasWeb.Models.Cuenta>)(ViewBag.Cuentas ?? new List<FinanzasWeb.Models.Cuenta>());
+}
+
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <div>
+        <h1 class="h3 fw-bold text-white mb-1">
+            <i class="bi bi-calendar-check text-warning me-2"></i>Gastos Fijos & Compromisos Periódicos
+        </h1>
+        <p class="text-secondary small mb-0">Control riguroso de recurrencia, fechas de corte, periodicidad y pagos automáticos</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Crear" class="btn btn-gold shadow-sm d-flex align-items-center gap-2 px-3 py-2">
+            <i class="bi bi-plus-circle-fill"></i>
+            <span>Programar Nuevo Gasto Fijo</span>
+        </a>
+    </div>
+</div>
+
+<!-- KPI Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card glass-card h-100 border-start border-4 border-warning">
+            <div class="card-body">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <span class="text-secondary small fw-semibold text-uppercase">Compromiso Mensual</span>
+                    <div class="icon-box bg-warning bg-opacity-10 text-warning rounded-circle p-2">
+                        <i class="bi bi-calendar-month fs-5"></i>
+                    </div>
+                </div>
+                <h3 class="fw-bold text-white mb-1">$@totalMensual.ToString("N2")</h3>
+                <span class="badge bg-warning bg-opacity-10 text-warning small font-monospace">Presupuesto Fijo Mes</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card glass-card h-100 border-start border-4 border-info">
+            <div class="card-body">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <span class="text-secondary small fw-semibold text-uppercase">Carga Quincenal</span>
+                    <div class="icon-box bg-info bg-opacity-10 text-info rounded-circle p-2">
+                        <i class="bi bi-calendar2-range fs-5"></i>
+                    </div>
+                </div>
+                <h3 class="fw-bold text-white mb-1">$@totalQuincenal.ToString("N2")</h3>
+                <span class="badge bg-info bg-opacity-10 text-info small font-monospace">Promedio por Quincena</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card glass-card h-100 border-start border-4 border-success">
+            <div class="card-body">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <span class="text-secondary small fw-semibold text-uppercase">Gastos Activos</span>
+                    <div class="icon-box bg-success bg-opacity-10 text-success rounded-circle p-2">
+                        <i class="bi bi-check-circle fs-5"></i>
+                    </div>
+                </div>
+                <h3 class="fw-bold text-white mb-1">@cantidadActivos</h3>
+                <span class="badge bg-success bg-opacity-10 text-success small">Compromisos Vigentes</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card glass-card h-100 border-start border-4 @(proximosVencer > 0 ? "border-danger" : "border-secondary")">
+            <div class="card-body">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <span class="text-secondary small fw-semibold text-uppercase">Alertas (<= 7 Días)</span>
+                    <div class="icon-box @(proximosVencer > 0 ? "bg-danger bg-opacity-10 text-danger" : "bg-secondary bg-opacity-10 text-secondary") rounded-circle p-2">
+                        <i class="bi bi-bell-fill fs-5"></i>
+                    </div>
+                </div>
+                <h3 class="fw-bold @(proximosVencer > 0 ? "text-danger" : "text-white") mb-1">@proximosVencer</h3>
+                <span class="badge @(proximosVencer > 0 ? "bg-danger bg-opacity-25 text-danger" : "bg-secondary bg-opacity-25 text-secondary") small">Por vencer pronto</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- List of Fixed Expenses -->
+<div class="card glass-card mb-4 shadow-sm">
+    <div class="card-header bg-transparent border-secondary border-opacity-25 py-3 d-flex align-items-center justify-content-between">
+        <h5 class="mb-0 text-white fw-bold d-flex align-items-center gap-2">
+            <i class="bi bi-list-check text-warning"></i> Cronograma de Gastos Periódicos
+        </h5>
+        <span class="text-muted small">Total registrados: @Model.Count</span>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-dark table-hover align-middle mb-0" style="background: transparent;">
+                <thead class="table-dark" style="background: rgba(17, 24, 39, 0.8);">
+                    <tr class="text-secondary small text-uppercase font-monospace">
+                        <th class="ps-4">Gasto / Concepto</th>
+                        <th>Periodicidad</th>
+                        <th>Día(s) de Pago</th>
+                        <th>Duración / Vigencia</th>
+                        <th class="text-end">Monto Estimado</th>
+                        <th>Próximo Vencimiento</th>
+                        <th>Cuenta Débito</th>
+                        <th class="text-center">Estado</th>
+                        <th class="text-center pe-4">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Any())
+                    {
+                        @foreach (var item in Model)
+                        {
+                            var dias = item.DiasParaVencer;
+                            string badgeVencimiento = dias switch
+                            {
+                                < 0 => "bg-danger text-white",
+                                0 => "bg-danger text-white animate-pulse",
+                                <= 3 => "bg-warning text-dark fw-bold",
+                                <= 7 => "bg-info text-dark",
+                                _ => "bg-secondary bg-opacity-50 text-white"
+                            };
+
+                            string textoVencimiento = dias switch
+                            {
+                                < 0 => $"Venció hace {Math.Abs(dias)} días",
+                                0 => "¡Vence HOY!",
+                                1 => "Vence mañana",
+                                _ => $"En {dias} días ({item.ProximoVencimiento:dd/MMM})"
+                            };
+
+                            <tr class="@(!item.Activo ? "opacity-50" : "")">
+                                <td class="ps-4">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <div class="icon-box p-2 rounded-3 bg-secondary bg-opacity-25" style="color: @(item.Categoria?.ColorHex ?? "#F59E0B");">
+                                            <i class="bi @(item.Categoria?.Icono ?? "bi-receipt") fs-5"></i>
+                                        </div>
+                                        <div>
+                                            <div class="fw-bold text-white">@item.Nombre</div>
+                                            <div class="small text-secondary">@(item.Categoria?.Nombre ?? "Sin categoría")</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="badge bg-primary bg-opacity-25 text-primary border border-primary border-opacity-25 px-2 py-1">
+                                        @item.Frecuencia
+                                    </span>
+                                </td>
+                                <td>
+                                    <div class="fw-semibold text-white">
+                                        @if (item.Frecuencia == "Quincenal")
+                                        {
+                                            <span>Días @item.DiaPago y @(item.DiaSegundoPago ?? 30)</span>
+                                        }
+                                        else
+                                        {
+                                            <span>Día @item.DiaPago de cada mes</span>
+                                        }
+                                    </div>
+                                    <small class="text-muted">Corte programado</small>
+                                </td>
+                                <td>
+                                    @if (item.EsIndefinido)
+                                    {
+                                        <span class="badge bg-secondary bg-opacity-25 text-light">
+                                            <i class="bi bi-infinity me-1"></i> Permanente
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <div>
+                                            <span class="badge bg-warning bg-opacity-25 text-warning">
+                                                @(item.DuracionMeses) Meses
+                                            </span>
+                                            @if (item.FechaFin.HasValue)
+                                            {
+                                                <div class="small text-muted">Hasta @item.FechaFin.Value.ToString("dd/MM/yyyy")</div>
+                                            }
+                                        </div>
+                                    }
+                                </td>
+                                <td class="text-end font-monospace">
+                                    <span class="fs-6 fw-bold text-warning">$@item.MontoEstimado.ToString("N2")</span>
+                                </td>
+                                <td>
+                                    <span class="badge @badgeVencimiento px-2 py-1 rounded-pill">
+                                        <i class="bi bi-clock-history me-1"></i>@textoVencimiento
+                                    </span>
+                                    @if (item.UltimaFechaPago.HasValue)
+                                    {
+                                        <div class="small text-muted mt-1" style="font-size: 0.72rem;">
+                                            Último: @item.UltimaFechaPago.Value.ToString("dd/MMM/yyyy")
+                                        </div>
+                                    }
+                                </td>
+                                <td>
+                                    @if (item.CuentaDebitoSugerida != null)
+                                    {
+                                        <span class="d-inline-flex align-items-center gap-1 small text-light">
+                                            <i class="bi @item.CuentaDebitoSugerida.Icono" style="color: @item.CuentaDebitoSugerida.ColorHex;"></i>
+                                            @item.CuentaDebitoSugerida.Nombre
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted small">Por definir</span>
+                                    }
+                                </td>
+                                <td class="text-center">
+                                    @if (item.Activo)
+                                    {
+                                        <span class="badge bg-success bg-opacity-25 text-success border border-success border-opacity-25">Activo</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-danger bg-opacity-25 text-danger border border-danger border-opacity-25">Pausado</span>
+                                    }
+                                </td>
+                                <td class="text-center pe-4">
+                                    <div class="d-flex align-items-center justify-content-center gap-1">
+                                        @if (item.Activo)
+                                        {
+                                            <button type="button" class="btn btn-sm btn-success px-2 py-1 d-flex align-items-center gap-1 shadow-sm" 
+                                                    data-bs-toggle="modal" data-bs-target="#modalPagarGasto"
+                                                    data-id="@item.Id" data-nombre="@item.Nombre" data-monto="@item.MontoEstimado" 
+                                                    data-cuenta="@(item.CuentaDebitoSugeridaId ?? (cuentas.FirstOrDefault()?.Id ?? 0))"
+                                                    title="Ejecutar pago contable ahora">
+                                                <i class="bi bi-cash-coin"></i> Pagar
+                                            </button>
+                                        }
+
+                                        <a asp-action="Editar" asp-route-id="@item.Id" class="btn btn-sm btn-outline-light p-1 px-2" title="Editar">
+                                            <i class="bi bi-pencil-square"></i>
+                                        </a>
+
+                                        <form asp-action="CambiarEstado" asp-route-id="@item.Id" method="post" class="d-inline">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-sm @(item.Activo ? "btn-outline-warning" : "btn-outline-success") p-1 px-2" 
+                                                    title="@(item.Activo ? "Pausar este gasto" : "Reanudar este gasto")">
+                                                <i class="bi @(item.Activo ? "bi-pause-fill" : "bi-play-fill")"></i>
+                                            </button>
+                                        </form>
+
+                                        <form asp-action="Eliminar" asp-route-id="@item.Id" method="post" class="d-inline" onsubmit="return confirm('¿Seguro que deseas eliminar este gasto fijo del cronograma?');">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-sm btn-outline-danger p-1 px-2" title="Eliminar">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="9" class="text-center py-5 text-muted">
+                                <i class="bi bi-calendar-x fs-1 d-block mb-2"></i>
+                                No hay gastos fijos programados en el sistema.<br />
+                                <a asp-action="Crear" class="btn btn-gold btn-sm mt-3">Programar Primer Gasto Fijo</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Modal para Registrar Pago Rápido -->
+<div class="modal fade" id="modalPagarGasto" tabindex="-1" aria-labelledby="modalPagarGastoLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content glass-card border-warning text-white" style="background: #111827;">
+            <div class="modal-header border-secondary border-opacity-25">
+                <h5 class="modal-title fw-bold text-warning d-flex align-items-center gap-2" id="modalPagarGastoLabel">
+                    <i class="bi bi-cash-coin"></i> Registrar Pago de Gasto Fijo
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form asp-action="Pagar" method="post">
+                @Html.AntiForgeryToken()
+                <div class="modal-body">
+                    <input type="hidden" id="modalGastoFijoId" name="gastoFijoId" value="" />
+
+                    <div class="alert alert-info bg-info bg-opacity-10 border-info border-opacity-25 text-white small mb-3">
+                        <i class="bi bi-info-circle-fill me-1"></i> Este pago se registrará como un <strong>Movimiento de Gasto real</strong> en el Libro Diario y actualizará el saldo de la cuenta elegida.
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label text-secondary small fw-semibold">Concepto / Gasto Fijo</label>
+                        <input type="text" id="modalNombreGasto" class="form-control bg-dark text-white border-secondary" readonly />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label text-secondary small fw-semibold">Valor a Pagar (COP) *</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-secondary bg-opacity-25 text-warning border-secondary">$</span>
+                            <input type="number" step="0.01" id="modalValor" name="valor" class="form-control bg-dark text-white border-secondary font-monospace fs-5 fw-bold" required />
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label text-secondary small fw-semibold">Cuenta Bancaria de Débito *</label>
+                        <select id="modalCuentaId" name="cuentaId" class="form-select bg-dark text-white border-secondary" required>
+                            @foreach (var c in cuentas)
+                            {
+                                <option value="@c.Id">@c.Nombre (Disponible: $@c.SaldoActual.ToString("N2"))</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label text-secondary small fw-semibold">Fecha de Pago *</label>
+                        <input type="date" name="fecha" class="form-control bg-dark text-white border-secondary" value="@DateTime.Today.ToString("yyyy-MM-dd")" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label text-secondary small fw-semibold">Observación / Nota (Opcional)</label>
+                        <input type="text" name="observacion" class="form-control bg-dark text-white border-secondary" placeholder="Ej: Pago quincenal vía PSE / Transferencia" />
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary border-opacity-25">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-gold fw-bold px-4">Confirmar y Descontar Saldo</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            var modalPagar = document.getElementById('modalPagarGasto');
+            if (modalPagar) {
+                modalPagar.addEventListener('show.bs.modal', function (event) {
+                    var button = event.relatedTarget;
+                    var id = button.getAttribute('data-id');
+                    var nombre = button.getAttribute('data-nombre');
+                    var monto = button.getAttribute('data-monto');
+                    var cuentaId = button.getAttribute('data-cuenta');
+
+                    document.getElementById('modalGastoFijoId').value = id;
+                    document.getElementById('modalNombreGasto').value = nombre;
+                    document.getElementById('modalValor').value = monto;
+                    if (cuentaId) {
+                        document.getElementById('modalCuentaId').value = cuentaId;
+                    }
+                });
+            }
+        });
+    </script>
+}
