@@ -1,41 +1,122 @@
 @model List<FinanzasWeb.Models.Cuenta>
 @{
     ViewData["Title"] = "Liquidez y Cuentas";
+    decimal totalDisponible = Model.Where(c => c.Activa).Sum(c => c.SaldoActual);
+    int cuentasActivas = Model.Count(c => c.Activa);
 }
 
 <div class="row mb-4 align-items-center">
-    <div class="col-md-8">
+    <div class="col-md-7">
         <h3 class="fw-bold mb-1"><i class="bi bi-wallet2 text-success me-2"></i>Gestión de Liquidez y Cuentas</h3>
         <p class="text-muted mb-0">Disponibilidad en efectivo físico, billeteras digitales y cuentas de ahorro remuneradas</p>
     </div>
-    <div class="col-md-4 text-md-end mt-3 mt-md-0">
-        <button class="btn btn-gold" data-bs-toggle="modal" data-bs-target="#modalTransferencia">
-            <i class="bi bi-arrow-left-right me-1"></i> Transferencia Interna
+    <div class="col-md-5 text-md-end mt-3 mt-md-0 d-flex justify-content-md-end gap-2 flex-wrap">
+        <button class="btn btn-gold shadow-sm" data-bs-toggle="modal" data-bs-target="#modalTransferencia">
+            <i class="bi bi-arrow-left-right me-1"></i> Mover Dinero
+        </button>
+        <button class="btn btn-outline-custom shadow-sm" data-bs-toggle="modal" data-bs-target="#modalCrearCuenta">
+            <i class="bi bi-plus-circle-fill text-success me-1"></i> Nueva Cuenta
         </button>
     </div>
 </div>
 
+<!-- RESUMEN DE LIQUIDEZ -->
+<div class="row g-3 mb-4">
+    <div class="col-md-6 col-xl-4">
+        <div class="glass-card p-3 d-flex align-items-center gap-3">
+            <div class="rounded-circle p-3 d-flex align-items-center justify-content-center bg-success bg-opacity-20 text-success fs-3" style="width: 54px; height: 54px;">
+                <i class="bi bi-cash-stack"></i>
+            </div>
+            <div>
+                <span class="text-muted fs-8 uppercase d-block">Liquidez Total en Cuentas</span>
+                <h4 class="fw-bold text-success mb-0">$@totalDisponible.ToString("N2") <span class="fs-7 text-muted">COP</span></h4>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-4">
+        <div class="glass-card p-3 d-flex align-items-center gap-3">
+            <div class="rounded-circle p-3 d-flex align-items-center justify-content-center bg-info bg-opacity-20 text-info fs-3" style="width: 54px; height: 54px;">
+                <i class="bi bi-bank2"></i>
+            </div>
+            <div>
+                <span class="text-muted fs-8 uppercase d-block">Cuentas Registradas</span>
+                <h4 class="fw-bold text-white mb-0">@cuentasActivas <span class="fs-7 text-muted">activas / @Model.Count total</span></h4>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- TARJETAS DE CUENTAS -->
 <div class="row g-3 mb-4">
     @foreach (var c in Model)
     {
         <div class="col-xl-4 col-md-6">
-            <div class="glass-card p-4 h-100 position-relative">
-                <div class="d-flex justify-content-between align-items-start mb-3">
-                    <div class="d-flex align-items-center gap-2">
-                        <div class="rounded-circle p-2 d-flex align-items-center justify-content-center" style="background: rgba(255,255,255,0.05); width: 44px; height: 44px; color: @c.ColorHex">
-                            <i class="bi @c.Icono fs-4"></i>
+            <div class="glass-card p-4 h-100 position-relative d-flex flex-column justify-content-between @(!c.Activa ? "opacity-75 border-secondary" : "")">
+                <div>
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <div class="d-flex align-items-center gap-2">
+                            <div class="rounded-circle p-2 d-flex align-items-center justify-content-center" style="background: rgba(255,255,255,0.05); width: 44px; height: 44px; color: @c.ColorHex">
+                                <i class="bi @c.Icono fs-4"></i>
+                            </div>
+                            <div>
+                                <h5 class="fw-bold mb-0 text-white">@c.Nombre</h5>
+                                <div class="d-flex align-items-center gap-1">
+                                    <span class="badge bg-secondary bg-opacity-25 text-light fs-8">@c.TipoCuenta</span>
+                                    @if (!c.Activa)
+                                    {
+                                        <span class="badge bg-danger bg-opacity-25 text-danger fs-8">Inactiva</span>
+                                    }
+                                </div>
+                            </div>
                         </div>
-                        <div>
-                            <h5 class="fw-bold mb-0">@c.Nombre</h5>
-                            <span class="badge bg-secondary bg-opacity-25 text-light fs-8">@c.TipoCuenta</span>
+                        <div class="dropdown">
+                            <button class="btn btn-sm btn-link text-muted p-0" data-bs-toggle="dropdown">
+                                <i class="bi bi-three-dots-vertical fs-5"></i>
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-dark dropdown-menu-end shadow">
+                                <li>
+                                    <button class="dropdown-item fs-7" onclick="abrirModalEditarCuenta(@c.Id, '@c.Nombre', '@c.TipoCuenta', '@c.NumeroCuenta', '@c.TasaRendimientoAnual', '@c.ColorHex', '@c.Icono', @(c.EsExentaGMF ? "true" : "false"), @(c.Activa ? "true" : "false"))">
+                                        <i class="bi bi-pencil-square text-warning me-2"></i> Editar Cuenta
+                                    </button>
+                                </li>
+                                <li>
+                                    <button class="dropdown-item fs-7" onclick="abrirTransferenciaDesde(@c.Id)">
+                                        <i class="bi bi-arrow-left-right text-info me-2"></i> Mover Dinero desde aquí
+                                    </button>
+                                </li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li>
+                                    <form asp-action="CambiarEstado" asp-route-id="@c.Id" method="post">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="dropdown-item fs-7 @(c.Activa ? "text-warning" : "text-success")">
+                                            <i class="bi @(c.Activa ? "bi-eye-slash-fill" : "bi-eye-fill") me-2"></i> @(c.Activa ? "Desactivar" : "Activar")
+                                        </button>
+                                    </form>
+                                </li>
+                                <li>
+                                    <form asp-action="Eliminar" asp-route-id="@c.Id" method="post" onsubmit="return confirm('¿Seguro que deseas eliminar la cuenta @c.Nombre? Si tiene movimientos, el sistema no permitirá eliminarla para proteger la trazabilidad contable.');">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="dropdown-item fs-7 text-danger">
+                                            <i class="bi bi-trash3-fill text-danger me-2"></i> Eliminar
+                                        </button>
+                                    </form>
+                                </li>
+                            </ul>
                         </div>
                     </div>
-                </div>
 
-                <div class="my-3">
-                    <span class="text-muted fs-8 uppercase d-block">Saldo Disponible</span>
-                    <span class="kpi-value @(c.SaldoActual < 0 ? "kpi-value-red text-danger" : "kpi-value-green text-success") fs-2">$@c.SaldoActual.ToString("N2")</span>
-                    <span class="text-muted fs-7"> COP</span>
+                    <div class="my-3">
+                        <span class="text-muted fs-8 uppercase d-block">Saldo Disponible</span>
+                        <span class="kpi-value @(c.SaldoActual < 0 ? "kpi-value-red text-danger" : "kpi-value-green text-success") fs-2">$@c.SaldoActual.ToString("N2")</span>
+                        <span class="text-muted fs-7"> COP</span>
+                    </div>
+
+                    @if (!string.IsNullOrWhiteSpace(c.NumeroCuenta))
+                    {
+                        <div class="fs-8 text-muted mb-2">
+                            <i class="bi bi-hash me-1"></i> No. Cuenta: <span class="font-monospace text-light">@c.NumeroCuenta</span>
+                        </div>
+                    }
                 </div>
 
                 <div class="d-flex flex-wrap gap-2 mt-3 pt-3 border-top border-secondary border-opacity-25 fs-8 text-muted">
@@ -59,23 +140,182 @@
     }
 </div>
 
-<!-- MODAL TRANSFERENCIA INTERNA -->
+<!-- MODAL CREAR CUENTA -->
+<div class="modal fade" id="modalCrearCuenta" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content modal-content-dark">
+            <div class="modal-header modal-header-dark">
+                <h5 class="modal-header-title fw-bold text-success mb-0">
+                    <i class="bi bi-plus-circle-fill me-2"></i>Nueva Cuenta Financiera
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form asp-action="Crear" method="post">
+                @Html.AntiForgeryToken()
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label text-secondary fw-semibold">Nombre de la Cuenta</label>
+                        <input type="text" name="Nombre" class="form-control form-control-dark" placeholder="Ej: Bancolombia Ahorros, Nequi, Daviplata, Efectivo Tienda" required />
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label text-secondary fw-semibold">Tipo de Cuenta</label>
+                            <select name="TipoCuenta" class="form-select form-select-dark" required>
+                                <option value="BilleteraDigital">Billetera Digital (Nequi/Daviplata)</option>
+                                <option value="Banco">Banco / Corriente</option>
+                                <option value="CuentaAhorros">Cuenta de Ahorros</option>
+                                <option value="CuentaRemunerada">Cuenta Remunerada (Ualá/Nu)</option>
+                                <option value="Efectivo">Efectivo Físico / Caja</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-secondary fw-semibold">Saldo Inicial (COP)</label>
+                            <input type="number" step="0.01" name="saldoInicial" class="form-control form-control-dark font-monospace text-success fw-bold" placeholder="0.00" value="0" />
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label text-secondary fw-semibold">Número / Identificador (Opcional)</label>
+                            <input type="text" name="NumeroCuenta" class="form-control form-control-dark font-monospace" placeholder="Ej: *1234 o Celular" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-secondary fw-semibold">Tasa Rendimiento % E.A. (Opcional)</label>
+                            <input type="number" step="0.01" name="TasaRendimientoAnual" class="form-control form-control-dark font-monospace" placeholder="Ej: 5.00" />
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label text-secondary fw-semibold">Ícono (Bootstrap Icon)</label>
+                            <input type="text" name="Icono" class="form-control form-control-dark" value="bi-wallet2" placeholder="bi-wallet2, bi-bank, bi-cash" required />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-secondary fw-semibold">Color Distintivo</label>
+                            <div class="d-flex align-items-center gap-2">
+                                <input type="color" name="ColorHex" class="form-control form-control-color bg-transparent border-secondary" value="#10B981" title="Elige un color" style="height: 38px; width: 50px;">
+                                <span class="fs-8 text-muted">Color de tarjeta</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-check form-switch mb-3">
+                        <input class="form-check-input" type="checkbox" name="EsExentaGMF" value="true" id="checkGMF">
+                        <label class="form-check-label text-light fs-7" for="checkGMF">
+                            Exenta de 4x1000 (G.M.F.)
+                        </label>
+                    </div>
+
+                    <div class="mb-2">
+                        <label class="form-label text-secondary fw-semibold">Observación / Nota</label>
+                        <input type="text" name="observacionSaldoInicial" class="form-control form-control-dark" placeholder="Apertura y parametrización de cuenta" />
+                    </div>
+                </div>
+                <div class="modal-footer modal-footer-dark">
+                    <button type="button" class="btn btn-outline-custom" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-success"><i class="bi bi-check-circle-fill me-1"></i> Crear Cuenta</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL EDITAR CUENTA -->
+<div class="modal fade" id="modalEditarCuenta" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content modal-content-dark">
+            <div class="modal-header modal-header-dark">
+                <h5 class="modal-header-title fw-bold text-warning mb-0">
+                    <i class="bi bi-pencil-square me-2"></i>Editar Cuenta Financiera
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form asp-action="Editar" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="Id" id="editCuentaId" />
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label text-secondary fw-semibold">Nombre de la Cuenta</label>
+                        <input type="text" name="Nombre" id="editCuentaNombre" class="form-control form-control-dark" required />
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label text-secondary fw-semibold">Tipo de Cuenta</label>
+                            <select name="TipoCuenta" id="editCuentaTipo" class="form-select form-select-dark" required>
+                                <option value="BilleteraDigital">Billetera Digital</option>
+                                <option value="Banco">Banco / Corriente</option>
+                                <option value="CuentaAhorros">Cuenta de Ahorros</option>
+                                <option value="CuentaRemunerada">Cuenta Remunerada</option>
+                                <option value="Efectivo">Efectivo Físico / Caja</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-secondary fw-semibold">No. Cuenta / Identificador</label>
+                            <input type="text" name="NumeroCuenta" id="editCuentaNumero" class="form-control form-control-dark font-monospace" />
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label text-secondary fw-semibold">Tasa Rendimiento % E.A.</label>
+                            <input type="number" step="0.01" name="TasaRendimientoAnual" id="editCuentaTasa" class="form-control form-control-dark font-monospace" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-secondary fw-semibold">Color Distintivo</label>
+                            <input type="color" name="ColorHex" id="editCuentaColorHex" class="form-control form-control-color bg-transparent border-secondary" style="height: 38px; width: 50px;">
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label text-secondary fw-semibold">Ícono (Bootstrap Icon)</label>
+                            <input type="text" name="Icono" id="editCuentaIcono" class="form-control form-control-dark" required />
+                        </div>
+                        <div class="col-md-6 d-flex align-items-center">
+                            <div class="form-check form-switch mt-3">
+                                <input class="form-check-input" type="checkbox" name="EsExentaGMF" value="true" id="editCuentaGMF">
+                                <label class="form-check-label text-light fs-7" for="editCuentaGMF">
+                                    Exenta 4x1000
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-check form-switch mb-2">
+                        <input class="form-check-input" type="checkbox" name="Activa" value="true" id="editCuentaActiva">
+                        <label class="form-check-label text-light fs-7" for="editCuentaActiva">
+                            Cuenta Activa (Visible para movimientos)
+                        </label>
+                    </div>
+                </div>
+                <div class="modal-footer modal-footer-dark">
+                    <button type="button" class="btn btn-outline-custom" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-gold"><i class="bi bi-check-circle-fill me-1"></i> Guardar Cambios</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL TRANSFERENCIA INTERNA (MOVER DINERO) -->
 <div class="modal fade" id="modalTransferencia" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content modal-content-dark">
             <div class="modal-header modal-header-dark">
-                <h5 class="modal-header-title fw-bold text-warning mb-0"><i class="bi bi-arrow-left-right me-2"></i>Transferencia Interna de Fondos</h5>
+                <h5 class="modal-header-title fw-bold text-warning mb-0"><i class="bi bi-arrow-left-right me-2"></i>Mover Dinero (Transferencia Interna)</h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
             <form asp-action="Transferir" method="post">
                 @Html.AntiForgeryToken()
                 <div class="modal-body">
-                    <p class="text-muted fs-7 mb-3">Mover fondos de un bolsillo a otro no altera tu patrimonio neto, solo reubica la liquidez.</p>
+                    <p class="text-muted fs-7 mb-3">Mover fondos de una cuenta a otra no altera tu patrimonio neto, solo reubica la liquidez.</p>
 
                     <div class="mb-3">
                         <label class="form-label text-secondary fw-semibold">Cuenta Origen (De donde sale)</label>
-                        <select name="CuentaOrigenId" class="form-select form-select-dark" required>
-                            @foreach (var c in Model.Where(m => m.SaldoActual > 0))
+                        <select name="CuentaOrigenId" id="transfOrigenSelect" class="form-select form-select-dark" required>
+                            @foreach (var c in Model.Where(m => m.Activa && m.SaldoActual > 0))
                             {
                                 <option value="@c.Id">@c.Nombre (Disponible: $@c.SaldoActual.ToString("N2"))</option>
                             }
@@ -85,7 +325,7 @@
                     <div class="mb-3">
                         <label class="form-label text-secondary fw-semibold">Cuenta Destino (A donde entra)</label>
                         <select name="CuentaDestinoId" class="form-select form-select-dark" required>
-                            @foreach (var c in Model)
+                            @foreach (var c in Model.Where(m => m.Activa))
                             {
                                 <option value="@c.Id">@c.Nombre (Saldo actual: $@c.SaldoActual.ToString("N2"))</option>
                             }
@@ -99,14 +339,40 @@
 
                     <div class="mb-3">
                         <label class="form-label text-secondary fw-semibold">Observación / Motivo</label>
-                        <input type="text" name="Observacion" class="form-control form-control-dark" value="Reubicación estratégica de liquidez" />
+                        <input type="text" name="Observacion" class="form-control form-control-dark" value="Reubicación de liquidez" />
                     </div>
                 </div>
                 <div class="modal-footer modal-footer-dark">
                     <button type="button" class="btn btn-outline-custom" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="submit" class="btn btn-gold"><i class="bi bi-check-circle-fill me-1"></i> Ejecutar Transferencia</button>
+                    <button type="submit" class="btn btn-gold"><i class="bi bi-check-circle-fill me-1"></i> Ejecutar Movimiento</button>
                 </div>
             </form>
         </div>
     </div>
 </div>
+
+@section Scripts {
+    <script>
+        function abrirModalEditarCuenta(id, nombre, tipo, numero, tasa, colorHex, icono, esExenta, activa) {
+            document.getElementById('editCuentaId').value = id;
+            document.getElementById('editCuentaNombre').value = nombre;
+            document.getElementById('editCuentaTipo').value = tipo;
+            document.getElementById('editCuentaNumero').value = numero || '';
+            document.getElementById('editCuentaTasa').value = tasa || '';
+            document.getElementById('editCuentaColorHex').value = colorHex || '#10B981';
+            document.getElementById('editCuentaIcono').value = icono || 'bi-wallet2';
+            document.getElementById('editCuentaGMF').checked = esExenta;
+            document.getElementById('editCuentaActiva').checked = activa;
+
+            new bootstrap.Modal(document.getElementById('modalEditarCuenta')).show();
+        }
+
+        function abrirTransferenciaDesde(cuentaOrigenId) {
+            const selectOrigen = document.getElementById('transfOrigenSelect');
+            if (selectOrigen) {
+                selectOrigen.value = cuentaOrigenId;
+            }
+            new bootstrap.Modal(document.getElementById('modalTransferencia')).show();
+        }
+    </script>
+}

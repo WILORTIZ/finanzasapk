@@ -400,14 +400,174 @@ namespace FinanzasWeb.Services
             return cierre;
         }
 
-        public async Task<List<Cuenta>> GetCuentasAsync() => await _context.Cuentas.ToListAsync();
+        public async Task<List<Cuenta>> GetCuentasAsync() => await _context.Cuentas.OrderByDescending(c => c.Activa).ThenBy(c => c.Nombre).ToListAsync();
+        
+        public async Task<Cuenta?> GetCuentaByIdAsync(int id) => await _context.Cuentas.FindAsync(id);
+
+        public async Task<Cuenta> CrearCuentaAsync(Cuenta cuenta, decimal saldoInicial, string? observacionSaldoInicial = null)
+        {
+            if (string.IsNullOrWhiteSpace(cuenta.Nombre))
+            {
+                throw new InvalidOperationException("El nombre de la cuenta es obligatorio.");
+            }
+
+            cuenta.SaldoActual = saldoInicial;
+            cuenta.Activa = true;
+            if (string.IsNullOrWhiteSpace(cuenta.ColorHex)) cuenta.ColorHex = "#10B981";
+            if (string.IsNullOrWhiteSpace(cuenta.Icono)) cuenta.Icono = "bi-wallet2";
+
+            _context.Cuentas.Add(cuenta);
+            await _context.SaveChangesAsync();
+
+            // Si tiene saldo inicial > 0, registrar trazabilidad contable
+            if (saldoInicial > 0)
+            {
+                var folio = await GenerarProximoFolioAsync();
+                var movInicial = new Movimiento
+                {
+                    Folio = folio,
+                    Fecha = DateTime.Now,
+                    Concepto = $"Saldo Inicial: {cuenta.Nombre}",
+                    Valor = saldoInicial,
+                    TipoMovimiento = "Ingreso",
+                    CuentaDestinoId = cuenta.Id,
+                    Observacion = string.IsNullOrWhiteSpace(observacionSaldoInicial) 
+                        ? $"Apertura y parametrización de cuenta {cuenta.Nombre}" 
+                        : observacionSaldoInicial.Trim()
+                };
+                _context.Movimientos.Add(movInicial);
+                await _context.SaveChangesAsync();
+            }
+
+            return cuenta;
+        }
+
+        public async Task<Cuenta> ActualizarCuentaAsync(Cuenta cuenta)
+        {
+            var existente = await _context.Cuentas.FindAsync(cuenta.Id)
+                ?? throw new InvalidOperationException("Cuenta bancaria no encontrada.");
+
+            if (string.IsNullOrWhiteSpace(cuenta.Nombre))
+            {
+                throw new InvalidOperationException("El nombre de la cuenta es obligatorio.");
+            }
+
+            existente.Nombre = cuenta.Nombre.Trim();
+            existente.TipoCuenta = cuenta.TipoCuenta;
+            existente.NumeroCuenta = cuenta.NumeroCuenta?.Trim();
+            existente.TasaRendimientoAnual = cuenta.TasaRendimientoAnual;
+            existente.EsExentaGMF = cuenta.EsExentaGMF;
+            existente.ColorHex = string.IsNullOrWhiteSpace(cuenta.ColorHex) ? "#10B981" : cuenta.ColorHex;
+            existente.Icono = string.IsNullOrWhiteSpace(cuenta.Icono) ? "bi-wallet2" : cuenta.Icono;
+            existente.Activa = cuenta.Activa;
+
+            await _context.SaveChangesAsync();
+            return existente;
+        }
+
+        public async Task CambiarEstadoCuentaAsync(int id)
+        {
+            var cuenta = await _context.Cuentas.FindAsync(id);
+            if (cuenta != null)
+            {
+                cuenta.Activa = !cuenta.Activa;
+                await _context.SaveChangesAsync();
+            }
+        }
+
+        public async Task EliminarCuentaAsync(int id)
+        {
+            var cuenta = await _context.Cuentas.FindAsync(id);
+            if (cuenta == null) return;
+
+            // Validar si tiene movimientos asociados
+            bool tieneMovimientos = await _context.Movimientos.AnyAsync(m => m.CuentaOrigenId == id || m.CuentaDestinoId == id);
+            if (tieneMovimientos)
+            {
+                throw new InvalidOperationException($"No se puede eliminar la cuenta '{cuenta.Nombre}' porque ya contiene movimientos en el Libro Diario. Puedes desactivarla para ocultarla sin perder la trazabilidad.");
+            }
+
+            _context.Cuentas.Remove(cuenta);
+            await _context.SaveChangesAsync();
+        }
+
         public async Task<List<Deuda>> GetDeudasAsync() => await _context.Deudas.ToListAsync();
         public async Task<List<CuentaPorCobrar>> GetCarteraAsync() => 
             await _context.CuentasPorCobrar
                 .OrderBy(c => c.Estado == "Activa" ? 0 : 1)
                 .ThenBy(c => c.Deudor)
                 .ToListAsync();
-        public async Task<List<Categoria>> GetCategoriasAsync() => await _context.Categorias.ToListAsync();
+
+        public async Task<List<Categoria>> GetCategoriasAsync() => 
+            await _context.Categorias
+                .OrderBy(c => c.Tipo)
+                .ThenBy(c => c.Nombre)
+                .ToListAsync();
+
+        public async Task<Categoria?> GetCategoriaByIdAsync(int id) => await _context.Categorias.FindAsync(id);
+
+        public async Task<Categoria> CrearCategoriaAsync(Categoria categoria)
+        {
+            if (string.IsNullOrWhiteSpace(categoria.Nombre))
+            {
+                throw new InvalidOperationException("El nombre de la categoría es obligatorio.");
+            }
+
+            var existe = await _context.Categorias.AnyAsync(c => c.Nombre.ToLower() == categoria.Nombre.Trim().ToLower() && c.Tipo == categoria.Tipo);
+            if (existe)
+            {
+                throw new InvalidOperationException($"Ya existe una categoría '{categoria.Nombre}' bajo el tipo '{categoria.Tipo}'.");
+            }
+
+            categoria.Nombre = categoria.Nombre.Trim();
+            if (string.IsNullOrWhiteSpace(categoria.Icono)) categoria.Icono = "bi-tag";
+            if (string.IsNullOrWhiteSpace(categoria.ColorHex)) categoria.ColorHex = "#6B7280";
+
+            _context.Categorias.Add(categoria);
+            await _context.SaveChangesAsync();
+            return categoria;
+        }
+
+        public async Task<Categoria> ActualizarCategoriaAsync(Categoria categoria)
+        {
+            var existente = await _context.Categorias.FindAsync(categoria.Id)
+                ?? throw new InvalidOperationException("Categoría no encontrada.");
+
+            if (string.IsNullOrWhiteSpace(categoria.Nombre))
+            {
+                throw new InvalidOperationException("El nombre de la categoría es obligatorio.");
+            }
+
+            existente.Nombre = categoria.Nombre.Trim();
+            existente.Tipo = categoria.Tipo;
+            existente.Icono = string.IsNullOrWhiteSpace(categoria.Icono) ? "bi-tag" : categoria.Icono;
+            existente.ColorHex = string.IsNullOrWhiteSpace(categoria.ColorHex) ? "#6B7280" : categoria.ColorHex;
+            existente.EsEsencial = categoria.EsEsencial;
+
+            await _context.SaveChangesAsync();
+            return existente;
+        }
+
+        public async Task EliminarCategoriaAsync(int id)
+        {
+            var cat = await _context.Categorias.FindAsync(id);
+            if (cat == null) return;
+
+            bool tieneMovimientos = await _context.Movimientos.AnyAsync(m => m.CategoriaId == id);
+            if (tieneMovimientos)
+            {
+                throw new InvalidOperationException($"No es posible eliminar la categoría '{cat.Nombre}' porque ya existen movimientos contables asociados a ella.");
+            }
+
+            bool tieneGastosFijos = await _context.GastosFijos.AnyAsync(g => g.CategoriaId == id);
+            if (tieneGastosFijos)
+            {
+                throw new InvalidOperationException($"No es posible eliminar la categoría '{cat.Nombre}' porque está configurada en uno o más Gastos Fijos.");
+            }
+
+            _context.Categorias.Remove(cat);
+            await _context.SaveChangesAsync();
+        }
 
         public async Task<List<MantenimientoVehiculo>> GetMantenimientosMotoAsync()
         {

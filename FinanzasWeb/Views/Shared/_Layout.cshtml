@@ -68,6 +68,14 @@
                             </a>
                         </li>
                         <li>
+                            <a class="sidebar-link @(currentController == "Categorias" ? "active" : "")" asp-controller="Categorias" asp-action="Index">
+                                <div class="icon-box">
+                                    <i class="bi bi-tags-fill text-warning"></i>
+                                </div>
+                                <span>Categorías</span>
+                            </a>
+                        </li>
+                        <li>
                             <a class="sidebar-link @(currentController == "GastosFijos" ? "active" : "")" asp-controller="GastosFijos" asp-action="Index">
                                 <div class="icon-box">
                                     <i class="bi bi-calendar-check text-warning"></i>

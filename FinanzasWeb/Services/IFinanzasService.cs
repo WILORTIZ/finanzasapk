@@ -16,6 +16,16 @@ namespace FinanzasWeb.Services
         Task<List<Deuda>> GetDeudasAsync();
         Task<List<CuentaPorCobrar>> GetCarteraAsync();
         Task<List<Categoria>> GetCategoriasAsync();
+        Task<Categoria?> GetCategoriaByIdAsync(int id);
+        Task<Categoria> CrearCategoriaAsync(Categoria categoria);
+        Task<Categoria> ActualizarCategoriaAsync(Categoria categoria);
+        Task EliminarCategoriaAsync(int id);
+
+        Task<Cuenta?> GetCuentaByIdAsync(int id);
+        Task<Cuenta> CrearCuentaAsync(Cuenta cuenta, decimal saldoInicial, string? observacionSaldoInicial = null);
+        Task<Cuenta> ActualizarCuentaAsync(Cuenta cuenta);
+        Task CambiarEstadoCuentaAsync(int id);
+        Task EliminarCuentaAsync(int id);
         Task<List<MantenimientoVehiculo>> GetMantenimientosMotoAsync();
         Task RegistrarMantenimientoMotoAsync(string concepto, decimal costo, string trazabilidad);
         Task<List<GastoFijo>> GetGastosFijosAsync();
