@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Finanzas Willian S.A.S.</string>
+    <string name="title_activity_main">Finanzas Willian S.A.S.</string>
+    <string name="package_name">com.williansas.finanzas</string>
+    <string name="custom_url_scheme">com.williansas.finanzas</string>
+</resources>

@@ -10,7 +10,18 @@
     "android:sync": "npx cap sync android",
     "android:open": "npx cap open android"
   },
-  "keywords": ["finanzas", "apk", "android", "json-database", "offline"],
+  "keywords": [
+    "finanzas",
+    "apk",
+    "android",
+    "json-database",
+    "offline"
+  ],
   "author": "Willian S.A.S.",
-  "license": "MIT"
+  "license": "MIT",
+  "devDependencies": {
+    "@capacitor/android": "^8.5.0",
+    "@capacitor/cli": "^8.5.0",
+    "@capacitor/core": "^8.5.0"
+  }
 }
