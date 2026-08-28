@@ -1,0 +1,16 @@
+{
+  "name": "finanzas-apk",
+  "version": "1.0.0",
+  "description": "Sistema de Control Financiero y Auditoria Movil con Base de Datos JSON Local",
+  "main": "www/index.html",
+  "scripts": {
+    "start": "npx serve www -p 3000",
+    "android:init": "npx cap init finanzas-apk com.williansas.finanzas --web-dir=www",
+    "android:add": "npx cap add android",
+    "android:sync": "npx cap sync android",
+    "android:open": "npx cap open android"
+  },
+  "keywords": ["finanzas", "apk", "android", "json-database", "offline"],
+  "author": "Willian S.A.S.",
+  "license": "MIT"
+}

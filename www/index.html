@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Finanzas APK - Willian S.A.S.</title>
+    <meta name="theme-color" content="#090d16">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="manifest" href="manifest.json">
+    
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    
+    <!-- App CSS -->
+    <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+    <!-- TOP MOBILE BAR -->
+    <header class="mobile-app-bar">
+        <div class="brand-wrapper">
+            <div class="brand-logo-badge">W</div>
+            <div class="brand-info">
+                <h1>Willian S.A.S.</h1>
+                <span>Finanzas APK • Offline JSON</span>
+            </div>
+        </div>
+        <div class="header-actions">
+            <button class="icon-btn" data-view-target="auditoria" title="Auditoría">
+                <i class="bi bi-shield-check text-emerald-400"></i>
+            </button>
+            <button class="icon-btn" data-view-target="configuracion" title="Base de Datos & Configuración">
+                <i class="bi bi-database-gear text-cyan-400"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- TOAST NOTIFICATIONS -->
+    <div id="toastContainer" class="toast-container"></div>
+
+    <!-- MAIN APP CONTAINER -->
+    <main class="app-container">
+
+        <!-- ========================================== -->
+        <!-- 1. VISTA: DASHBOARD -->
+        <!-- ========================================== -->
+        <section id="view-dashboard" class="view-section active">
+            <!-- Tarjeta Principal de Balance -->
+            <div class="card-premium card-hero">
+                <div class="balance-title">Liquidez Total Consolidada</div>
+                <div id="dashTotalBalance" class="balance-amount">$ 0</div>
+                <div class="quick-stats-row">
+                    <div class="stat-pill income">
+                        <i class="bi bi-arrow-down-left-circle-fill"></i>
+                        <div class="stat-pill-info">
+                            <div class="label">Ingresos del Mes</div>
+                            <div id="dashMonthIncome" class="val">$ 0</div>
+                        </div>
+                    </div>
+                    <div class="stat-pill expense">
+                        <i class="bi bi-arrow-up-right-circle-fill"></i>
+                        <div class="stat-pill-info">
+                            <div class="label">Gastos del Mes</div>
+                            <div id="dashMonthExpense" class="val">$ 0</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Carrusel de Cuentas & Saldos -->
+            <div class="section-header">
+                <h2><i class="bi bi-wallet2"></i> Mis Cuentas</h2>
+                <a class="section-link" data-view-target="cuentas">Ver todas</a>
+            </div>
+            <div id="dashAccountsCarousel" class="accounts-scroll"></div>
+
+            <!-- Gráfico Comparativo Ingresos vs Gastos -->
+            <div class="card-premium" style="margin-top: 14px;">
+                <h3 style="font-size: 13px; color: var(--text-muted); margin-bottom: 10px; font-weight: 600;">
+                    <i class="bi bi-bar-chart-fill text-emerald-400"></i> Flujo Mensual
+                </h3>
+                <canvas id="canvasIncomeVsExpense"></canvas>
+            </div>
+
+            <!-- Gráfico de Gastos por Categoría -->
+            <div class="card-premium">
+                <h3 style="font-size: 13px; color: var(--text-muted); margin-bottom: 10px; font-weight: 600;">
+                    <i class="bi bi-pie-chart-fill text-purple-400"></i> Distribución de Gastos
+                </h3>
+                <canvas id="canvasExpenseDonut"></canvas>
+            </div>
+
+            <!-- Accesos Rápidos Modulares -->
+            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 16px;">
+                <div class="card-premium" style="padding: 10px; text-align: center; cursor: pointer;" data-view-target="cartera">
+                    <i class="bi bi-people-fill text-cyan-400" style="font-size: 20px;"></i>
+                    <div style="font-size: 11px; font-weight: 700; margin-top: 4px;">Cartera</div>
+                </div>
+                <div class="card-premium" style="padding: 10px; text-align: center; cursor: pointer;" data-view-target="deudas">
+                    <i class="bi bi-credit-card-2-front-fill text-rose-400" style="font-size: 20px;"></i>
+                    <div style="font-size: 11px; font-weight: 700; margin-top: 4px;">Deudas</div>
+                </div>
+                <div class="card-premium" style="padding: 10px; text-align: center; cursor: pointer;" data-view-target="vehiculos">
+                    <i class="bi bi-car-front-fill text-amber-400" style="font-size: 20px;"></i>
+                    <div style="font-size: 11px; font-weight: 700; margin-top: 4px;">Vehículo</div>
+                </div>
+            </div>
+
+            <!-- Últimas Transacciones -->
+            <div class="section-header">
+                <h2><i class="bi bi-clock-history"></i> Movimientos Recientes</h2>
+                <a class="section-link" data-view-target="movimientos">Ver libro diario</a>
+            </div>
+            <div id="dashRecentTransactions" class="transaction-list"></div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- 2. VISTA: LIBRO DIARIO / MOVIMIENTOS -->
+        <!-- ========================================== -->
+        <section id="view-movimientos" class="view-section">
+            <div class="section-header" style="margin-top: 0;">
+                <h2><i class="bi bi-journal-text"></i> Libro Diario General</h2>
+                <button class="btn-secondary-mobile" style="width: auto; padding: 6px 12px; margin: 0;" onclick="AppController.openModal('modalNewMovement')">
+                    <i class="bi bi-plus-lg"></i> Registrar
+                </button>
+            </div>
+            <div id="movementsFullList" class="transaction-list"></div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- 3. VISTA: CUENTAS & BANCOS -->
+        <!-- ========================================== -->
+        <section id="view-cuentas" class="view-section">
+            <div class="section-header" style="margin-top: 0;">
+                <h2><i class="bi bi-wallet2"></i> Cuentas y Liquidez</h2>
+                <button class="btn-secondary-mobile" style="width: auto; padding: 6px 12px; margin: 0;" onclick="AppController.openModal('modalNewAccount')">
+                    <i class="bi bi-plus-lg"></i> Nueva Cuenta
+                </button>
+            </div>
+            <div id="cuentasFullList"></div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- 4. VISTA: CARTERA & PRÉSTAMOS POR COBRAR -->
+        <!-- ========================================== -->
+        <section id="view-cartera" class="view-section">
+            <div class="card-premium" style="background: linear-gradient(135deg, #0c4a6e, #0f172a);">
+                <div class="balance-title" style="color: #7dd3fc;">Total Cartera Pendiente</div>
+                <div id="carteraTotalCobrar" class="balance-amount">$ 0</div>
+                <div style="font-size: 11px; color: #bae6fd;">Control de préstamos otorgados y recaudos</div>
+            </div>
+            <div class="section-header">
+                <h2><i class="bi bi-people-fill"></i> Clientes & Préstamos</h2>
+                <button class="btn-secondary-mobile" style="width: auto; padding: 6px 12px; margin: 0;" onclick="AppController.openModal('modalNewCartera')">
+                    <i class="bi bi-plus-lg"></i> Prestar
+                </button>
+            </div>
+            <div id="carteraFullList"></div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- 5. VISTA: DEUDAS POR PAGAR -->
+        <!-- ========================================== -->
+        <section id="view-deudas" class="view-section">
+            <div class="card-premium" style="background: linear-gradient(135deg, #881337, #0f172a);">
+                <div class="balance-title" style="color: #fda4af;">Total Pasivos & Deudas</div>
+                <div id="deudasTotalPagar" class="balance-amount">$ 0</div>
+                <div style="font-size: 11px; color: #fecdd3;">Obligaciones financieras y créditos activos</div>
+            </div>
+            <div class="section-header">
+                <h2><i class="bi bi-credit-card-2-front-fill"></i> Pasivos Registrados</h2>
+            </div>
+            <div id="deudasFullList"></div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- 6. VISTA: GASTOS FIJOS -->
+        <!-- ========================================== -->
+        <section id="view-gastosFijos" class="view-section">
+            <div class="card-premium">
+                <div class="balance-title" style="color: #cbd5e1;">Presupuesto Mensual Fijo</div>
+                <div id="gastosFijosTotalMes" class="balance-amount">$ 0</div>
+                <div style="font-size: 11px; color: var(--text-dim);">Servicios, arriendos y suscripciones recurrentes</div>
+            </div>
+            <div class="section-header">
+                <h2><i class="bi bi-calendar2-check-fill"></i> Gastos Recurrentes</h2>
+            </div>
+            <div id="gastosFijosFullList"></div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- 7. VISTA: VEHÍCULOS & MANTENIMIENTO -->
+        <!-- ========================================== -->
+        <section id="view-vehiculos" class="view-section">
+            <div class="section-header" style="margin-top: 0;">
+                <h2><i class="bi bi-car-front-fill"></i> Control de Flota / Vehículo</h2>
+            </div>
+            <div id="vehiculosFullList"></div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- 8. VISTA: AUDITORÍA -->
+        <!-- ========================================== -->
+        <section id="view-auditoria" class="view-section">
+            <div class="section-header" style="margin-top: 0;">
+                <h2><i class="bi bi-shield-check"></i> Bitácora de Auditoría</h2>
+            </div>
+            <div id="auditoriaFullList"></div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- 9. VISTA: CONFIGURACIÓN & BACKUP JSON -->
+        <!-- ========================================== -->
+        <section id="view-configuracion" class="view-section">
+            <div class="card-premium">
+                <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px;">
+                    <i class="bi bi-database-check text-emerald-400" style="font-size: 24px;"></i>
+                    <div>
+                        <h3 style="font-size: 15px; font-weight: 700;">Base de Datos JSON Local</h3>
+                        <p style="font-size: 11px; color: var(--text-dim);">Almacenada 100% en este dispositivo móvil</p>
+                    </div>
+                </div>
+
+                <div style="background: #0b1120; padding: 12px; border-radius: var(--radius-md); font-size: 12px; margin-bottom: 16px;">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                        <span class="text-gray-400">Última actualización:</span>
+                        <strong id="confLastUpdated">-</strong>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                        <span class="text-gray-400">Total Cuentas:</span>
+                        <strong id="confAccountsCount">0</strong>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                        <span class="text-gray-400">Movimientos en Diario:</span>
+                        <strong id="confMovementsCount">0</strong>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                        <span class="text-gray-400">Préstamos en Cartera:</span>
+                        <strong id="confCarteraCount">0</strong>
+                    </div>
+                    <div style="display: flex; justify-content: space-between;">
+                        <span class="text-gray-400">Deudas Registradas:</span>
+                        <strong id="confDebtsCount">0</strong>
+                    </div>
+                </div>
+
+                <!-- Botones de Respaldo y Restauración -->
+                <button id="btnExportJSON" class="btn-primary-mobile">
+                    <i class="bi bi-download"></i> Descargar Copia de Seguridad JSON
+                </button>
+
+                <div style="margin-top: 10px;">
+                    <label class="btn-secondary-mobile" style="display: block; text-align: center; cursor: pointer;">
+                        <i class="bi bi-upload"></i> Restaurar desde Archivo JSON
+                        <input type="file" id="inputImportJSON" accept=".json" style="display: none;">
+                    </label>
+                </div>
+
+                <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 20px 0;">
+
+                <button id="btnResetDB" class="btn-secondary-mobile" style="color: #f87171; border-color: rgba(239, 68, 68, 0.3);">
+                    <i class="bi bi-arrow-counterclockwise"></i> Restablecer Valores Iniciales
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- FLOATING ACTION BUTTON (NUEVO MOVIMIENTO) -->
+    <button id="fabAdd" class="fab-btn" title="Registrar Transacción">
+        <i class="bi bi-plus-lg"></i>
+    </button>
+
+    <!-- BOTTOM NAVIGATION BAR -->
+    <nav class="bottom-nav">
+        <div class="nav-item active" data-view="dashboard">
+            <i class="bi bi-grid-1x2-fill"></i>
+            <span>Inicio</span>
+        </div>
+        <div class="nav-item" data-view="movimientos">
+            <i class="bi bi-journal-text"></i>
+            <span>Diario</span>
+        </div>
+        <div class="nav-item" data-view="cuentas">
+            <i class="bi bi-wallet2"></i>
+            <span>Cuentas</span>
+        </div>
+        <div class="nav-item" data-view="cartera">
+            <i class="bi bi-people-fill"></i>
+            <span>Cartera</span>
+        </div>
+        <div class="nav-item" data-view="deudas">
+            <i class="bi bi-credit-card-2-front-fill"></i>
+            <span>Deudas</span>
+        </div>
+    </nav>
+
+    <!-- ========================================== -->
+    <!-- MODAL: REGISTRAR MOVIMIENTO -->
+    <!-- ========================================== -->
+    <div id="modalNewMovement" class="modal-backdrop">
+        <div class="modal-sheet">
+            <div class="sheet-handle"></div>
+            <div class="modal-header">
+                <h3>Registrar Movimiento</h3>
+                <button class="icon-btn" data-close-modal><i class="bi bi-x-lg"></i></button>
+            </div>
+
+            <!-- Selector de Tipo -->
+            <div id="txTypeSegment" class="segment-tabs">
+                <button type="button" class="segment-btn active" data-type="ingreso">
+                    <i class="bi bi-arrow-down-left text-emerald-400"></i> Ingreso
+                </button>
+                <button type="button" class="segment-btn" data-type="gasto">
+                    <i class="bi bi-arrow-up-right text-rose-400"></i> Gasto
+                </button>
+                <button type="button" class="segment-btn" data-type="transferencia">
+                    <i class="bi bi-arrow-left-right text-blue-400"></i> Traslado
+                </button>
+            </div>
+
+            <form id="formNewMovement">
+                <div class="form-group">
+                    <label class="form-label">Monto ($ COP)</label>
+                    <input type="number" id="txAmount" class="form-control" placeholder="Ej. 150000" required autofocus>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Cuenta de Origen / Pago</label>
+                    <select id="txAccountSelect" class="form-select select-account-populate" required></select>
+                </div>
+
+                <div id="groupDestAccount" class="form-group" style="display: none;">
+                    <label class="form-label">Cuenta de Destino</label>
+                    <select id="txDestAccountSelect" class="form-select select-account-populate"></select>
+                </div>
+
+                <div id="groupCategory" class="form-group">
+                    <label class="form-label">Categoría</label>
+                    <select id="txCategorySelect" class="form-select"></select>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Descripción / Concepto</label>
+                    <input type="text" id="txDescription" class="form-control" placeholder="Ej. Pago de honorarios, compra insumos..." required>
+                </div>
+
+                <div class="form-group" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                    <div>
+                        <label class="form-label">Fecha</label>
+                        <input type="date" id="txDate" class="form-control" required>
+                    </div>
+                    <div>
+                        <label class="form-label">Referencia / Factura</label>
+                        <input type="text" id="txReference" class="form-control" placeholder="Ej. REC-001">
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-primary-mobile">
+                    <i class="bi bi-check-circle"></i> Guardar en JSON Local
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODAL: NUEVA CUENTA -->
+    <!-- ========================================== -->
+    <div id="modalNewAccount" class="modal-backdrop">
+        <div class="modal-sheet">
+            <div class="sheet-handle"></div>
+            <div class="modal-header">
+                <h3>Crear Nueva Cuenta</h3>
+                <button class="icon-btn" data-close-modal><i class="bi bi-x-lg"></i></button>
+            </div>
+            <form id="formNewAccount">
+                <div class="form-group">
+                    <label class="form-label">Nombre de la Cuenta</label>
+                    <input type="text" id="accName" class="form-control" placeholder="Ej. Bancolombia Ahorros, Caja Menor" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Tipo de Cuenta</label>
+                    <select id="accType" class="form-select">
+                        <option value="banco">Cuenta Bancaria</option>
+                        <option value="efectivo">Efectivo / Caja</option>
+                        <option value="digital">Billetera Digital (Nequi/Daviplata)</option>
+                        <option value="inversion">Inversión / CDT</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Número de Cuenta / Identificador</label>
+                    <input type="text" id="accNumber" class="form-control" placeholder="Ej. 1024-5567">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Saldo Inicial ($ COP)</label>
+                    <input type="number" id="accInitBal" class="form-control" placeholder="0" value="0">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Color Distintivo</label>
+                    <input type="color" id="accColor" class="form-control" value="#10b981" style="height: 44px; padding: 4px;">
+                </div>
+                <button type="submit" class="btn-primary-mobile">
+                    <i class="bi bi-plus-circle"></i> Crear Cuenta
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODAL: NUEVO PRÉSTAMO CARTERA -->
+    <!-- ========================================== -->
+    <div id="modalNewCartera" class="modal-backdrop">
+        <div class="modal-sheet">
+            <div class="sheet-handle"></div>
+            <div class="modal-header">
+                <h3>Nuevo Préstamo de Cartera</h3>
+                <button class="icon-btn" data-close-modal><i class="bi bi-x-lg"></i></button>
+            </div>
+            <form id="formNewCartera">
+                <div class="form-group">
+                    <label class="form-label">Nombre del Cliente / Deudor</label>
+                    <input type="text" id="cartClientName" class="form-control" placeholder="Ej. Carlos Rodriguez" required>
+                </div>
+                <div class="form-group" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                    <div>
+                        <label class="form-label">Documento / NIT</label>
+                        <input type="text" id="cartClientDoc" class="form-control" placeholder="C.C. 1.098.xxx">
+                    </div>
+                    <div>
+                        <label class="form-label">Teléfono</label>
+                        <input type="tel" id="cartClientPhone" class="form-control" placeholder="310-000-0000">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Monto Desembolsado ($ COP)</label>
+                    <input type="number" id="cartPrincipal" class="form-control" placeholder="Ej. 1000000" required>
+                </div>
+                <div class="form-group" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                    <div>
+                        <label class="form-label">Interés Mensual (%)</label>
+                        <input type="number" id="cartRate" class="form-control" value="2.5" step="0.1">
+                    </div>
+                    <div>
+                        <label class="form-label">Plazo (Meses)</label>
+                        <input type="number" id="cartTerm" class="form-control" value="3">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Frecuencia de Pago</label>
+                    <select id="cartFreq" class="form-select">
+                        <option value="mensual">Mensual</option>
+                        <option value="quincenal">Quincenal</option>
+                        <option value="semanal">Semanal</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Cuenta de Desembolso (Efectivo/Banco)</label>
+                    <select id="cartSourceAccount" class="form-select select-account-populate"></select>
+                </div>
+                <button type="submit" class="btn-primary-mobile">
+                    <i class="bi bi-cash-stack"></i> Registrar y Desembolsar
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/db.js"></script>
+    <script src="js/charts.js"></script>
+    <script src="js/app.js"></script>
+    <script>
+        // Establecer fecha por defecto en input
+        document.getElementById('txDate').value = new Date().toISOString().split('T')[0];
+    </script>
+</body>
+</html>
