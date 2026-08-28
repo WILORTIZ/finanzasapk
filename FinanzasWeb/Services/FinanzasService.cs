@@ -491,7 +491,64 @@ namespace FinanzasWeb.Services
             await _context.SaveChangesAsync();
         }
 
-        public async Task<List<Deuda>> GetDeudasAsync() => await _context.Deudas.ToListAsync();
+        public async Task<List<Deuda>> GetDeudasAsync(bool soloActivas = true)
+        {
+            var query = _context.Deudas.AsQueryable();
+            if (soloActivas)
+            {
+                query = query.Where(d => d.Activa && d.SaldoPendiente > 0);
+            }
+            return await query.OrderByDescending(d => d.SaldoPendiente).ToListAsync();
+        }
+
+        public async Task<Deuda?> GetDeudaByIdAsync(int id) => await _context.Deudas.FindAsync(id);
+
+        public async Task<Deuda> CrearDeudaAsync(Deuda model)
+        {
+            if (string.IsNullOrWhiteSpace(model.Acreedor))
+            {
+                throw new InvalidOperationException("El nombre del acreedor o entidad es obligatorio.");
+            }
+
+            model.Activa = model.SaldoPendiente > 0;
+            _context.Deudas.Add(model);
+            await _context.SaveChangesAsync();
+            return model;
+        }
+
+        public async Task<Deuda> ActualizarDeudaAsync(Deuda model)
+        {
+            var existente = await _context.Deudas.FindAsync(model.Id)
+                ?? throw new InvalidOperationException("Deuda no encontrada.");
+
+            existente.Acreedor = model.Acreedor.Trim();
+            existente.TipoDeuda = model.TipoDeuda;
+            existente.SaldoPendiente = model.SaldoPendiente;
+            existente.CuotaMensualEstimada = model.CuotaMensualEstimada;
+            existente.TasaInteresAnual = model.TasaInteresAnual;
+            existente.TotalCuotas = model.TotalCuotas;
+            existente.CuotasPagadas = model.CuotasPagadas;
+            existente.DiaCorte = model.DiaCorte;
+            existente.CupoTotal = model.CupoTotal;
+            existente.CupoDisponible = model.CupoDisponible;
+            existente.Observacion = model.Observacion?.Trim();
+            existente.Activa = model.SaldoPendiente > 0 && model.Activa;
+
+            await _context.SaveChangesAsync();
+            return existente;
+        }
+
+        public async Task EliminarDeudaAsync(int id)
+        {
+            var deuda = await _context.Deudas.FindAsync(id);
+            if (deuda == null) return;
+
+            // Ocultar / desactivar de la sección de deudas para mantener intacto el Libro Diario
+            deuda.Activa = false;
+            deuda.SaldoPendiente = 0;
+
+            await _context.SaveChangesAsync();
+        }
         public async Task<List<CuentaPorCobrar>> GetCarteraAsync() => 
             await _context.CuentasPorCobrar
                 .OrderBy(c => c.Estado == "Activa" ? 0 : 1)

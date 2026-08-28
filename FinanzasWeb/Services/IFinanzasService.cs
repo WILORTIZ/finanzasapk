@@ -13,7 +13,11 @@ namespace FinanzasWeb.Services
         Task<CierreContable> GenerarCierreQuincenalAsync(string dictamen);
         Task<string> GenerarProximoFolioAsync();
         Task<List<Cuenta>> GetCuentasAsync();
-        Task<List<Deuda>> GetDeudasAsync();
+        Task<List<Deuda>> GetDeudasAsync(bool soloActivas = true);
+        Task<Deuda?> GetDeudaByIdAsync(int id);
+        Task<Deuda> CrearDeudaAsync(Deuda model);
+        Task<Deuda> ActualizarDeudaAsync(Deuda model);
+        Task EliminarDeudaAsync(int id);
         Task<List<CuentaPorCobrar>> GetCarteraAsync();
         Task<List<Categoria>> GetCategoriasAsync();
         Task<Categoria?> GetCategoriaByIdAsync(int id);
